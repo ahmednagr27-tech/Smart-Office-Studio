@@ -1,0 +1,499 @@
+```html
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>استوديو الأوفيس الذكي — صانع ملفات Excel و Word و PowerPoint</title>
+
+  <!-- Google Fonts: Cairo -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Verified Client-Side Office Generation Libraries -->
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Cairo"', 'sans-serif'],
+            display: ['"Cairo"', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-deep: #060913;
+      --bg-slate: #0b1120;
+      --glass-surface: rgba(15, 23, 42, 0.72);
+      --glass-sub: rgba(30, 41, 59, 0.58);
+      --glass-border: rgba(148, 163, 184, 0.16);
+      --glass-border-bright: rgba(129, 140, 248, 0.42);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Cairo", sans-serif;
+      background-color: var(--bg-deep);
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+
+    /* Executive Dark-Indigo / Slate Ambient Backdrop */
+    .ambient-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background:
+        radial-gradient(circle at 86% 10%, rgba(79, 70, 229, 0.22), transparent 38%),
+        radial-gradient(circle at 12% 16%, rgba(16, 185, 129, 0.14), transparent 40%),
+        radial-gradient(circle at 52% 92%, rgba(245, 158, 11, 0.11), transparent 44%),
+        linear-gradient(180deg, #050811 0%, #0b1120 55%, #060913 100%);
+    }
+
+    .ambient-grid {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: radial-gradient(ellipse at center, black 50%, transparent 92%);
+      -webkit-mask-image: radial-gradient(ellipse at center, black 50%, transparent 92%);
+    }
+
+    .glass-card {
+      background: var(--glass-surface);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      border-radius: 1.35rem;
+      box-shadow: 0 22px 50px -15px rgba(0, 0, 0, 0.6);
+    }
+
+    .glass-sub {
+      background: var(--glass-sub);
+      border: 1px solid var(--glass-border);
+      border-radius: 1rem;
+    }
+
+    .studio-input {
+      background: rgba(7, 11, 22, 0.86);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      color: #f8fafc;
+      border-radius: 0.85rem;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .studio-input:focus {
+      outline: none;
+      border-color: #818cf8;
+      box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.18);
+    }
+
+    .studio-input::placeholder {
+      color: #64748b;
+    }
+
+    /* Excel Interactive Grid */
+    .excel-scroll {
+      overflow-x: auto;
+      border-radius: 1rem;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      background: rgba(6, 10, 20, 0.92);
+    }
+
+    .excel-grid {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 640px;
+    }
+
+    .excel-grid th,
+    .excel-grid td {
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      padding: 0;
+      vertical-align: middle;
+    }
+
+    .excel-cell-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+    }
+
+    .excel-cell-input {
+      width: 100%;
+      background: transparent;
+      color: #f8fafc;
+      border: none;
+      padding: 9px 11px;
+      font-family: "Cairo", sans-serif;
+      font-size: 13.5px;
+      outline: none;
+    }
+
+    .excel-cell-input:focus {
+      background: rgba(16, 185, 129, 0.12);
+      box-shadow: inset 0 0 0 1.5px #10b981;
+    }
+
+    .excel-formula-preview {
+      position: absolute;
+      left: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #6ee7b7;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 7px;
+    }
+
+    /* Word A4 Paper Simulation */
+    .a4-paper {
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 14px;
+      padding: 28px 26px;
+      min-height: 480px;
+      box-shadow: 0 24px 55px rgba(0, 0, 0, 0.55);
+      transition: all 0.2s ease;
+    }
+
+    /* PowerPoint 16:9 Stage */
+    .ppt-16-9 {
+      aspect-ratio: 16 / 9;
+      border-radius: 16px;
+      padding: 22px 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 24px 55px rgba(0, 0, 0, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      position: relative;
+      overflow: hidden;
+      transition: all 0.25s ease;
+    }
+
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.28);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-backdrop" aria-hidden="true"></div>
+  <div class="ambient-grid" aria-hidden="true"></div>
+
+  <!-- =====================================================================
+       TOP HEADER & PRIMARY NAVIGATION
+       ===================================================================== -->
+  <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-xl">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+      <!-- Brand -->
+      <div class="flex items-center gap-3.5">
+        <div
+          class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 via-emerald-500 to-amber-500 text-xl font-black text-white shadow-lg shadow-indigo-950/60"
+          aria-hidden="true"
+        >
+          ❖
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-lg font-black tracking-tight text-white sm:text-xl">
+              استوديو <span class="text-indigo-400">الأوفيس</span> الذكي
+            </h1>
+            <span class="rounded-full border border-indigo-400/30 bg-indigo-500/15 px-2.5 py-0.5 text-[11px] font-bold text-indigo-300">
+              Excel • Word • PowerPoint
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">
+            معادلات إكسل حقيقية، تضمين صور، ومعاينة فورية مع حفظ تلقائي في المتصفح
+          </p>
+        </div>
+      </div>
+
+      <!-- Main Tabs -->
+      <nav
+        aria-label="أدوات الأوفيس"
+        class="grid w-full grid-cols-3 gap-1.5 rounded-2xl border border-slate-800 bg-slate-900/90 p-1.5 sm:w-auto sm:min-w-[430px]"
+      >
+        <button
+          type="button"
+          data-main-tab="excel"
+          class="main-tab-btn flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-extrabold transition sm:text-sm"
+        >
+          <span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>
+          <span>صانع الإكسل (.xlsx)</span>
+        </button>
+
+        <button
+          type="button"
+          data-main-tab="word"
+          class="main-tab-btn flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-extrabold transition sm:text-sm"
+        >
+          <span class="h-2.5 w-2.5 rounded-full bg-blue-400"></span>
+          <span>صانع الوورد (.docx)</span>
+        </button>
+
+        <button
+          type="button"
+          data-main-tab="ppt"
+          class="main-tab-btn flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-extrabold transition sm:text-sm"
+        >
+          <span class="h-2.5 w-2.5 rounded-full bg-amber-400"></span>
+          <span>البوربوينت (.pptx)</span>
+        </button>
+      </nav>
+
+      <!-- Reset Button -->
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          id="globalResetBtn"
+          class="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/35 bg-rose-500/10 px-3.5 py-2 text-xs font-extrabold text-rose-300 transition hover:bg-rose-500/20"
+          title="إعادة ضبط كافة البيانات إلى الوضع الافتراضي"
+        >
+          <span>↺</span>
+          <span>مسح / إعادة ضبط</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- One-Click Smart Templates Contextual Bar -->
+    <div class="border-t border-slate-800/60 bg-slate-900/60">
+      <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2.5 px-4 py-2.5 sm:px-6">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-extrabold text-indigo-300">⚡ قوالب ذكية جاهزة بنقرة واحدة:</span>
+          <div id="contextualTemplatesContainer" class="flex flex-wrap items-center gap-2"></div>
+        </div>
+        <span class="text-[11px] font-semibold text-slate-400">
+          💾 الحفظ التلقائي مفعل (localStorage)
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       MAIN CONTENT AREA
+       ===================================================================== -->
+  <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
+    <!-- Toast Notification -->
+    <div
+      id="toastBox"
+      role="status"
+      aria-live="polite"
+      class="mb-6 hidden items-center justify-between gap-3 rounded-2xl border border-slate-700/80 bg-slate-900/95 px-4 py-3 text-xs font-bold shadow-2xl sm:text-sm"
+    >
+      <div class="flex items-center gap-2.5">
+        <span id="toastIndicator" class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>
+        <span id="toastText" class="text-slate-100"></span>
+      </div>
+      <button type="button" id="closeToastBtn" class="rounded-lg px-2 py-1 text-xs text-slate-400 hover:text-white">
+        إغلاق
+      </button>
+    </div>
+
+    <!-- ===================================================================
+         1. EXCEL (.XLSX) BUILDER
+         =================================================================== -->
+    <section id="excelSection" aria-label="صانع ملفات الإكسل" class="space-y-6">
+      <div class="glass-card p-5 sm:p-6">
+        <!-- Section Header -->
+        <div class="mb-5 flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="rounded-lg bg-emerald-500/15 px-2.5 py-1 text-xs font-black text-emerald-400">.XLSX</span>
+              <h2 class="text-lg font-black text-white sm:text-xl">صانع جداول الإكسل بالمعادلات والصور</h2>
+            </div>
+            <p class="mt-1 text-xs text-slate-400 sm:text-sm">
+              اكتب أي معادلة تبدأ بـ <code dir="ltr" class="rounded bg-slate-800 px-1.5 py-0.5 text-emerald-300">=</code> مثل
+              <code dir="ltr" class="text-emerald-300">=SUM(B2:B5)</code> أو
+              <code dir="ltr" class="text-emerald-300">=C2*D2</code> أو
+              <code dir="ltr" class="text-emerald-300">=AVERAGE(E2:E5)</code> وسيتم حسابها وتصديرها كمعادلة إكسل أصلية.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            id="exportExcelBtn"
+            class="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-l from-emerald-600 to-teal-600 px-5 py-3 text-xs font-black text-white shadow-lg shadow-emerald-950/60 transition hover:brightness-110 sm:text-sm"
+          >
+            <span>⬇</span>
+            <span>تصدير وتحميل ملف Excel (.xlsx)</span>
+          </button>
+        </div>
+
+        <!-- Settings & Controls Grid -->
+        <div class="mb-5 grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <!-- File & Sheet Name -->
+          <div class="glass-sub space-y-3 p-4 lg:col-span-4">
+            <div class="text-xs font-extrabold text-emerald-300">1. إعدادات الملف والورقة</div>
+            <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div>
+                <label for="excelFileName" class="mb-1 block text-xs text-slate-400">اسم الملف</label>
+                <input type="text" id="excelFileName" class="studio-input w-full px-3 py-2 text-sm font-bold" />
+              </div>
+              <div>
+                <label for="excelSheetName" class="mb-1 block text-xs text-slate-400">اسم الورقة</label>
+                <input type="text" id="excelSheetName" class="studio-input w-full px-3 py-2 text-sm font-bold" />
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-4 pt-1 text-xs font-bold text-slate-200">
+              <label class="flex cursor-pointer items-center gap-2">
+                <input type="checkbox" id="excelRtlToggle" class="h-4 w-4 rounded accent-emerald-500" />
+                <span>اتجاه الورقة RTL</span>
+              </label>
+              <label class="flex cursor-pointer items-center gap-2">
+                <input type="checkbox" id="excelAutoSumToggle" class="h-4 w-4 rounded accent-emerald-500" />
+                <span>صف المجموع التلقائي</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Dynamic Rows / Columns -->
+          <div class="glass-sub space-y-3 p-4 lg:col-span-4">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-emerald-300">2. التحكم في الصفوف والأعمدة</span>
+              <span id="excelDimensionsBadge" class="text-[11px] font-bold text-slate-400"></span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                id="excelAddRowBtn"
+                class="rounded-xl border border-emerald-500/35 bg-emerald-500/15 py-2 text-xs font-extrabold text-emerald-300 hover:bg-emerald-500/25"
+              >
+                + إضافة صف
+              </button>
+              <button
+                type="button"
+                id="excelRemoveRowBtn"
+                class="rounded-xl border border-slate-700 bg-slate-800/80 py-2 text-xs font-bold text-slate-300 hover:border-rose-500/40"
+              >
+                - حذف صف
+              </button>
+              <button
+                type="button"
+                id="excelAddColBtn"
+                class="rounded-xl border border-sky-500/35 bg-sky-500/15 py-2 text-xs font-extrabold text-sky-300 hover:bg-sky-500/25"
+              >
+                + إضافة عمود
+              </button>
+              <button
+                type="button"
+                id="excelRemoveColBtn"
+                class="rounded-xl border border-slate-700 bg-slate-800/80 py-2 text-xs font-bold text-slate-300 hover:border-rose-500/40"
+              >
+                - حذف عمود
+              </button>
+            </div>
+          </div>
+
+          <!-- Quick Formula Helper -->
+          <div class="glass-sub flex flex-col justify-between space-y-2.5 p-4 lg:col-span-4">
+            <div class="text-xs font-extrabold text-emerald-300">3. إدراج معادلة سريعة في الخلية المحددة</div>
+            <p class="text-[11px] text-slate-400">
+              الخلية النشطة: <strong id="activeExcelCellCoord" class="text-emerald-300">E2</strong> — اضغط لإدراج صيغة جاهزة:
+            </p>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-insert-formula="=SUM(B2:B5)" class="formula-snippet-btn rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-bold text-emerald-300 hover:border-emerald-400">
+                =SUM
+              </button>
+              <button type="button" data-insert-formula="=AVERAGE(B2:B5)" class="formula-snippet-btn rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-bold text-sky-300 hover:border-sky-400">
+                =AVERAGE
+              </button>
+              <button type="button" data-insert-formula="=MAX(B2:B5)" class="formula-snippet-btn rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-bold text-amber-300 hover:border-amber-400">
+                =MAX
+              </button>
+              <button type="button" data-insert-formula="=MIN(B2:B5)" class="formula-snippet-btn rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-bold text-indigo-300 hover:border-indigo-400">
+                =MIN
+              </button>
+              <button type="button" data-insert-formula="=C2*D2" class="formula-snippet-btn rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-bold text-teal-300 hover:border-teal-400">
+                =C2*D2
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Spreadsheet Grid -->
+        <div class="excel-scroll mb-6">
+          <table class="excel-grid" id="excelTable">
+            <thead id="excelTableHead"></thead>
+            <tbody id="excelTableBody"></tbody>
+            <tfoot id="excelTableFoot"></tfoot>
+          </table>
+        </div>
+
+        <!-- Excel Image Upload & Embedding Panel -->
+        <div class="glass-sub p-4 sm:p-5">
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-extrabold text-emerald-300">🖼️ تضمين صور داخل ملف الإكسل (شعار، صورة منتج، إيصال)</h3>
+              <p class="text-xs text-slate-400">تُضاف الصور المرفوعة مباشرة داخل ورقة العمل عند التصدير بصيغة .xlsx</p>
+            </div>
+            <label
+              class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-2 text-xs font-extrabold text-emerald-300 transition hover:bg-emerald-500/25"
+            >
+              <span>+ رفع صورة للإكسل</span>
+              <input type="file" id="excelImageUploadInput" accept="image/png,image/jpeg,image/webp" multiple class="hidden" />
+            </label>
+          </div>
+
+          <div id="excelImagesList" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         2. WORD (.DOCX) BUILDER
+         =================================================================== -->
+    <section id="wordSection" aria-label="صانع ملفات الوورد" class="hidden space-y-6">
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <!-- Composer Panel -->
+        <div class="glass-card p-5 sm:p-6 lg:col-span-6">
+          <div class="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="rounded-lg bg-blue-500/15 px-2.5 py-1 text-xs font-black text-blue-400">.DOCX</span>
+                <h2 class="text-lg font-black text-white">صانع مستندات الوورد</h2>
+              </div>
+              <p class="mt-1 text-xs text-slate-400">أضف عناوين، فقرات، قوائم نقاط، جداول قابلة للتعديل، وصورًا مرفقة.</p>
+            </div>
+
+            <button
+              type="button"
+              id="exportWordBtn"
+              class="inline-flex items-center gap-2 rounded

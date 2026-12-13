@@ -4,26 +4,25 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>صانع الإكسل — إنشاء جداول إكسل بالمعادلات والألوان والمعاينة الفورية</title>
+  <title>صانع الإكسل</title>
 
-  <!-- Arabic & Clean UI Typography -->
+  <!-- Friendly Arabic Font with System Fallback -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet" />
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
 
-  <!-- ExcelJS & FileSaver for real .xlsx generation -->
-  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+  <!-- ExcelJS for real .xlsx generation (optional at runtime; UI works 100% independently) -->
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
 
   <script>
     tailwind.config = {
       theme: {
         extend: {
           fontFamily: {
-            sans: ['"Cairo"', "system-ui", "-apple-system", "sans-serif"],
+            sans: ['"Tajawal"', "system-ui", "-apple-system", "Segoe UI", "Tahoma", "sans-serif"],
           },
         },
       },
@@ -32,525 +31,1305 @@
 
   <style>
     :root {
-      --bg-page: #f4f7f5;
-      --surface-card: #ffffff;
-      --surface-soft: #f8fafc;
-      --border-soft: #e2e8f0;
-      --border-strong: #cbd5e1;
-      --ink-primary: #0f172a;
-      --ink-secondary: #475569;
-      --excel-green: #16a34a;
-      --excel-green-dark: #15803d;
-      --excel-green-deep: #14532d;
-      --accent-blue: #0284c7;
+      --bg-canvas: #f8fafc;
+      --bg-subtle: #f1f5f9;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --primary: #059669;
+      --primary-hover: #047857;
+      --mint: #ecfdf5;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
     }
 
     * {
       box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
     }
 
     html,
     body {
       margin: 0;
       padding: 0;
-      font-family: "Cairo", system-ui, -apple-system, sans-serif;
-      background-color: var(--bg-page);
-      color: var(--ink-primary);
+      background-color: var(--bg-canvas);
+      color: var(--text-main);
+      font-family: "Tajawal", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
       overflow-x: hidden;
     }
 
     body {
       background-image:
-        radial-gradient(circle at 92% 4%, rgba(22, 163, 74, 0.08), transparent 34%),
-        radial-gradient(circle at 8% 12%, rgba(2, 132, 199, 0.07), transparent 36%);
+        radial-gradient(circle at 90% 2%, rgba(16, 185, 129, 0.08), transparent 36%),
+        radial-gradient(circle at 10% 8%, rgba(5, 150, 105, 0.05), transparent 32%);
       min-height: 100vh;
     }
 
-    .studio-card {
-      background: var(--surface-card);
-      border: 1.5px solid var(--border-soft);
-      border-radius: 20px;
-      box-shadow: 0 10px 26px -14px rgba(15, 23, 42, 0.08);
+    .soft-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 22px;
+      box-shadow: 0 8px 24px -14px rgba(15, 23, 42, 0.08);
     }
 
-    .studio-subpanel {
-      background: var(--surface-soft);
-      border: 1.5px solid var(--border-soft);
-      border-radius: 16px;
-    }
-
-    .studio-btn {
-      border-radius: 12px;
+    .tap-btn {
+      min-height: 44px;
+      border-radius: 14px;
       font-weight: 700;
+      transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
       cursor: pointer;
-      transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+      user-select: none;
     }
 
-    .studio-btn:active:not(:disabled) {
+    .tap-btn:active {
       transform: scale(0.98);
     }
 
-    .studio-btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    .studio-input {
-      background: #ffffff;
-      border: 1.5px solid var(--border-strong);
+    .swatch-circle {
+      width: 38px;
+      height: 38px;
       border-radius: 12px;
-      color: var(--ink-primary);
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    .studio-input:focus {
-      outline: none;
-      border-color: var(--excel-green);
-      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.15);
-    }
-
-    .swatch-btn {
-      width: 26px;
-      height: 26px;
-      border-radius: 8px;
-      border: 1.5px solid rgba(15, 23, 42, 0.22);
+      border: 2px solid rgba(30, 41, 59, 0.16);
       cursor: pointer;
-      transition: transform 0.1s ease, box-shadow 0.12s ease;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 11px;
+      font-size: 13px;
       font-weight: 800;
+      transition: transform 0.12s ease, outline-color 0.12s ease;
     }
 
-    .swatch-btn:hover {
-      transform: scale(1.1);
+    .swatch-circle:hover {
+      transform: scale(1.06);
     }
 
-    .swatch-btn.is-active {
-      outline: 2.5px solid var(--excel-green-dark);
+    .swatch-circle.is-selected {
+      outline: 3px solid var(--primary);
       outline-offset: 2px;
     }
 
-    .grid-viewport {
-      overflow: auto;
-      max-height: 460px;
-      border: 1.5px solid var(--border-strong);
-      border-radius: 14px;
+    .table-scroll-wrap {
+      overflow-x: auto;
+      overflow-y: auto;
+      max-height: 470px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 16px;
       background: #ffffff;
     }
 
-    .zoom-stage {
-      transform-origin: top right;
-      transition: width 0.15s ease;
-    }
-
-    .sheet-table {
+    .excel-grid {
       border-collapse: separate;
       border-spacing: 0;
       width: 100%;
     }
 
-    .sheet-table th,
-    .sheet-table td {
-      border-right: 1px solid #cbd5e1;
+    .excel-grid th,
+    .excel-grid td {
+      border-left: 1px solid #cbd5e1;
       border-bottom: 1px solid #cbd5e1;
     }
 
-    .sheet-sticky-head th {
+    .excel-grid thead th {
       position: sticky;
       top: 0;
-      z-index: 15;
+      z-index: 10;
     }
 
-    .cell-input {
+    .grid-cell-input {
       width: 100%;
-      min-width: 108px;
-      padding: 9px 10px;
+      min-width: 112px;
+      min-height: 44px;
+      padding: 8px 10px;
       border: none;
       background: transparent;
       font-family: inherit;
-      font-size: 13.5px;
-      line-height: 1.4;
+      font-size: 15px;
+      font-weight: 600;
+      text-align: center;
       outline: none;
       display: block;
     }
 
-    .cell-input:focus {
-      box-shadow: inset 0 0 0 2px var(--excel-green-dark);
-      background-color: rgba(22, 163, 74, 0.05);
+    .grid-cell-input:focus {
+      box-shadow: inset 0 0 0 2.5px var(--primary);
+      background-color: rgba(16, 185, 129, 0.06);
     }
 
-    .active-cell-td {
-      box-shadow: inset 0 0 0 2.5px var(--accent-blue) !important;
-      position: relative;
-      z-index: 5;
+    .grid-cell-preview {
+      min-width: 112px;
+      min-height: 44px;
+      padding: 10px 12px;
+      font-size: 15px;
+      font-weight: 700;
+      text-align: center;
+      white-space: nowrap;
     }
 
-    .select-flash-td {
-      box-shadow: inset 0 0 0 2px rgba(22, 163, 74, 0.65) !important;
+    /* Hide native number spinners for cleaner stepper UX */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
     }
   </style>
 </head>
 <body>
   <!-- =====================================================================
-       1. TOP HEADER, QUICK TEMPLATES, UNDO/REDO & PRIMARY XLSX EXPORT
+       1. FRIENDLY TOP HEADER & PRIMARY ACTIONS
        ===================================================================== -->
-  <header class="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur">
-    <div class="mx-auto max-w-[1440px] px-4 py-3 sm:px-6">
-      <!-- Top Row: Brand + Main Actions -->
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div
-            class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-600 to-green-700 text-xl font-black text-white shadow-md shadow-emerald-600/20"
-            aria-hidden="true"
-          >
-            XLS
-          </div>
-          <div>
-            <div class="flex flex-wrap items-center gap-2">
-              <h1 class="text-xl font-black tracking-tight text-slate-900 sm:text-2xl">صانع الإكسل</h1>
-              <span class="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-extrabold text-emerald-800">
-                ملفات .xlsx حقيقية
-              </span>
-              <span id="saveIndicator" class="text-xs font-semibold text-slate-400">محفوظ تلقائيًا</span>
-            </div>
-            <p class="text-xs font-medium text-slate-500 sm:text-[13px]">
-              أنشئ جداول الإكسل فورًا بمعادلات حية، وألوان خلايا، وتكبير وتصغير، وإرفاق صور، ومعاينة مباشرة وتنزيل ملف <code dir="ltr">.xlsx</code>
-            </p>
-          </div>
+  <header class="sticky top-0 z-20 border-b border-slate-200/90 bg-white/95 backdrop-blur">
+    <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3">
+        <div
+          class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm shadow-emerald-600/20"
+          aria-hidden="true"
+        >
+          <!-- Subtle Excel Grid SVG Icon -->
+          <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="3" />
+            <line x1="3" y1="9" x2="21" y2="9" />
+            <line x1="3" y1="15" x2="21" y2="15" />
+            <line x1="9" y1="3" x2="9" y2="21" />
+            <line x1="15" y1="3" x2="15" y2="21" />
+          </svg>
         </div>
 
-        <!-- History & Export Buttons -->
-        <div class="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            id="undoBtn"
-            disabled
-            class="studio-btn inline-flex items-center gap-1.5 border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 hover:bg-slate-100 sm:text-sm"
-            title="تراجع عن آخر خطوة"
-          >
-            <span>↶</span>
-            <span>تراجع</span>
-          </button>
-
-          <button
-            type="button"
-            id="redoBtn"
-            disabled
-            class="studio-btn inline-flex items-center gap-1.5 border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 hover:bg-slate-100 sm:text-sm"
-            title="إعادة الخطوة"
-          >
-            <span>↷</span>
-            <span>إعادة</span>
-          </button>
-
-          <button
-            type="button"
-            id="clearAllBtn"
-            class="studio-btn inline-flex items-center gap-1.5 border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 hover:bg-rose-100 sm:text-sm"
-            title="إفراغ بيانات الجدول والبدء من جديد"
-          >
-            <span>🗑</span>
-            <span>إفراغ الكل</span>
-          </button>
-
-          <button
-            type="button"
-            id="jumpPreviewMobileBtn"
-            class="studio-btn inline-flex items-center gap-1.5 border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-800 hover:bg-sky-100 lg:hidden"
-          >
-            <span>👁</span>
-            <span>المعاينة</span>
-          </button>
-
-          <button
-            type="button"
-            id="exportXlsxTopBtn"
-            class="studio-btn inline-flex items-center gap-2 bg-gradient-to-r from-emerald-600 to-green-600 px-4 py-2.5 text-xs text-white shadow-md shadow-emerald-600/25 hover:from-emerald-700 hover:to-green-700 sm:text-sm"
-          >
-            <span>⬇</span>
-            <span>تنزيل ملف الإكسل (.xlsx)</span>
-          </button>
+        <div>
+          <h1 class="text-xl font-black tracking-tight text-slate-900 sm:text-2xl">صانع الإكسل</h1>
+          <p class="text-xs font-medium text-slate-500 sm:text-sm">
+            أنشئ جدولك ولوّنه وحمّله كملف إكسل في ثوانٍ
+          </p>
         </div>
       </div>
 
-      <!-- Second Row: One-Click Ready Templates + File Name -->
-      <div class="mt-3 flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-100 pt-2.5">
-        <div class="flex flex-wrap items-center gap-1.5">
-          <span class="text-xs font-extrabold text-slate-500">قوالب جاهزة بضغطة:</span>
-          <button
-            type="button"
-            data-template="invoice"
-            class="studio-btn border border-emerald-200 bg-emerald-50/90 px-3 py-1.5 text-xs text-emerald-900 hover:bg-emerald-100"
-          >
-            فاتورة مبيعات بمعادلات
-          </button>
-          <button
-            type="button"
-            data-template="budget"
-            class="studio-btn border border-sky-200 bg-sky-50/90 px-3 py-1.5 text-xs text-sky-900 hover:bg-sky-100"
-          >
-            ميزانية شهرية
-          </button>
-          <button
-            type="button"
-            data-template="gradesTasks"
-            class="studio-btn border border-amber-200 bg-amber-50/90 px-3 py-1.5 text-xs text-amber-950 hover:bg-amber-100"
-          >
-            جدول درجات / مهام
-          </button>
-          <button
-            type="button"
-            data-template="blank"
-            class="studio-btn border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs text-slate-800 hover:bg-slate-200"
-          >
-            جدول فارغ
-          </button>
-        </div>
+      <!-- Primary & Secondary Buttons -->
+      <div class="flex w-full items-center gap-2 sm:w-auto">
+        <button
+          type="button"
+          id="clearTableBtn"
+          class="tap-btn inline-flex flex-1 items-center justify-center gap-1.5 border border-slate-200 bg-slate-100 px-3.5 text-sm text-slate-700 hover:bg-slate-200/80 sm:flex-initial"
+        >
+          <span>مسح الجدول</span>
+        </button>
 
-        <div class="flex items-center gap-2">
-          <label for="workbookNameInput" class="text-xs font-extrabold text-slate-600">اسم الملف:</label>
-          <div class="flex items-center overflow-hidden rounded-xl border border-slate-300 bg-white">
-            <input
-              type="text"
-              id="workbookNameInput"
-              class="w-40 px-3 py-1.5 text-xs font-bold text-slate-900 outline-none sm:w-52 sm:text-sm"
-              placeholder="جدول-إكسل"
-            />
-            <span class="border-r border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-500" dir="ltr">.xlsx</span>
-          </div>
-        </div>
+        <button
+          type="button"
+          id="downloadXlsxBtn"
+          class="tap-btn inline-flex flex-[2] items-center justify-center gap-2 bg-emerald-600 px-5 text-sm text-white shadow-md shadow-emerald-600/20 hover:bg-emerald-700 sm:flex-initial sm:text-base"
+        >
+          <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          <span>تنزيل ملف الإكسل (.xlsx)</span>
+        </button>
       </div>
     </div>
   </header>
 
   <!-- =====================================================================
-       STATUS / NOTIFICATION BANNER
+       IN-PAGE NOTIFICATION / CONFIRMATION BAR (Replaces native alert/confirm)
        ===================================================================== -->
-  <div class="mx-auto max-w-[1440px] px-4 pt-3 sm:px-6">
+  <div class="mx-auto max-w-5xl px-4 pt-3 sm:px-6">
     <div
-      id="noticeBanner"
+      id="toastBanner"
       role="status"
       aria-live="polite"
-      class="hidden items-center justify-between gap-3 rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-xs font-bold text-emerald-950 shadow-sm sm:text-sm"
+      class="hidden flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-950 shadow-sm"
     >
-      <div class="flex items-center gap-2">
-        <span class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-xs text-white">✓</span>
-        <span id="noticeBannerText"></span>
-      </div>
-      <button
-        type="button"
-        id="closeNoticeBtn"
-        class="studio-btn border border-emerald-200 bg-white px-2.5 py-1 text-xs text-slate-700 hover:bg-emerald-100/50"
-      >
-        إغلاق
-      </button>
+      <span id="toastMessage"></span>
+      <div id="toastActions" class="flex items-center gap-2"></div>
     </div>
   </div>
 
   <!-- =====================================================================
-       2. CLEAR GRID SIZE & ZOOM CONTROLS RIGHT ABOVE WORKSPACE
+       MAIN CONTENT CONTAINER
        ===================================================================== -->
-  <section aria-label="أبعاد الجدول ومستوى التكبير" class="mx-auto max-w-[1440px] px-4 pt-4 sm:px-6">
-    <div class="studio-card grid grid-cols-1 gap-4 p-4 lg:grid-cols-12 lg:items-center">
-      <!-- Rows Control -->
-      <div class="lg:col-span-3">
-        <label for="rowsInput" class="mb-1.5 block text-xs font-extrabold text-slate-700">
-          عدد الصفوف (1 – 60)
-        </label>
-        <div class="flex items-center overflow-hidden rounded-xl border border-slate-300 bg-slate-50">
-          <button
-            type="button"
-            id="decRowsBtn"
-            aria-label="تقليل عدد الصفوف"
-            class="studio-btn h-10 w-11 rounded-none bg-slate-100 text-lg font-black text-slate-800 hover:bg-slate-200"
-          >
-            −
-          </button>
-          <input
-            type="number"
-            id="rowsInput"
-            min="1"
-            max="60"
-            value="6"
-            class="h-10 w-full bg-white text-center text-sm font-black text-slate-900 outline-none"
-          />
-          <button
-            type="button"
-            id="incRowsBtn"
-            aria-label="زيادة عدد الصفوف"
-            class="studio-btn h-10 w-11 rounded-none bg-slate-100 text-lg font-black text-slate-800 hover:bg-slate-200"
-          >
-            +
-          </button>
-        </div>
-      </div>
-
-      <!-- Columns Control + Apply Size Button -->
-      <div class="lg:col-span-4">
-        <label for="colsInput" class="mb-1.5 block text-xs font-extrabold text-slate-700">
-          عدد الأعمدة (1 – 15)
-        </label>
-        <div class="flex items-center gap-2">
-          <div class="flex flex-1 items-center overflow-hidden rounded-xl border border-slate-300 bg-slate-50">
-            <button
-              type="button"
-              id="decColsBtn"
-              aria-label="تقليل عدد الأعمدة"
-              class="studio-btn h-10 w-11 rounded-none bg-slate-100 text-lg font-black text-slate-800 hover:bg-slate-200"
-            >
-              −
-            </button>
-            <input
-              type="number"
-              id="colsInput"
-              min="1"
-              max="15"
-              value="5"
-              class="h-10 w-full bg-white text-center text-sm font-black text-slate-900 outline-none"
-            />
-            <button
-              type="button"
-              id="incColsBtn"
-              aria-label="زيادة عدد الأعمدة"
-              class="studio-btn h-10 w-11 rounded-none bg-slate-100 text-lg font-black text-slate-800 hover:bg-slate-200"
-            >
-              +
-            </button>
-          </div>
-
-          <button
-            type="button"
-            id="applySizeBtn"
-            class="studio-btn h-10 shrink-0 bg-slate-900 px-4 text-xs text-white shadow-sm hover:bg-slate-800 sm:text-sm"
-          >
-            تطبيق الحجم
-          </button>
-        </div>
-      </div>
-
-      <!-- Zoom Controls (75%, 90%, 100%, 115%, 130% + -, +, 100%) -->
-      <div class="lg:col-span-5">
-        <div class="mb-1.5 flex items-center justify-between">
-          <span class="text-xs font-extrabold text-slate-700">تكبير / تصغير الجدول والمعاينة</span>
-          <span id="zoomBadge" class="rounded-md bg-emerald-100 px-2 py-0.5 text-xs font-black text-emerald-900" dir="ltr">
-            100%
+  <main class="mx-auto max-w-5xl space-y-5 px-4 py-5 sm:px-6">
+    <!-- ===================================================================
+         2 & 3. TOP CONTROLS: GRID SIZE CARD + ROW/COLUMN COLORING CARD
+         =================================================================== -->
+    <div class="grid grid-cols-1 gap-5 md:grid-cols-12">
+      <!-- Card A: Grid Size Controls -->
+      <section aria-label="حجم الجدول" class="soft-card flex flex-col justify-between space-y-4 p-5 md:col-span-5">
+        <div>
+          <span class="inline-block rounded-full bg-emerald-50 px-3 py-1 text-xs font-extrabold text-emerald-700">
+            الخطوة 1
           </span>
+          <h2 class="mt-1.5 text-lg font-black text-slate-900">حدد عدد الصفوف والأعمدة</h2>
+          <p class="text-xs text-slate-500">تتحدث الخانات فورًا مع الحفاظ على بياناتك وألوانك.</p>
         </div>
-        <div class="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 p-1.5">
-          <button
-            type="button"
-            id="zoomOutBtn"
-            aria-label="تصغير"
-            class="studio-btn h-8 w-8 border border-slate-300 bg-white text-sm font-black text-slate-800 hover:bg-slate-100"
-          >
-            −
-          </button>
-          <button
-            type="button"
-            id="zoomInBtn"
-            aria-label="تكبير"
-            class="studio-btn h-8 w-8 border border-slate-300 bg-white text-sm font-black text-slate-800 hover:bg-slate-100"
-          >
-            +
-          </button>
-          <button
-            type="button"
-            data-zoom="75"
-            class="zoom-preset-btn studio-btn rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-100"
-          >
-            75%
-          </button>
-          <button
-            type="button"
-            data-zoom="90"
-            class="zoom-preset-btn studio-btn rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-100"
-          >
-            90%
-          </button>
-          <button
-            type="button"
-            data-zoom="100"
-            class="zoom-preset-btn studio-btn rounded-lg border border-emerald-600 bg-emerald-600 px-2.5 py-1 text-xs font-extrabold text-white"
-          >
-            100%
-          </button>
-          <button
-            type="button"
-            data-zoom="115"
-            class="zoom-preset-btn studio-btn rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-100"
-          >
-            115%
-          </button>
-          <button
-            type="button"
-            data-zoom="130"
-            class="zoom-preset-btn studio-btn rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-100"
-          >
-            130%
-          </button>
-        </div>
-      </div>
-    </div>
-  </section>
 
-  <!-- =====================================================================
-       3, 4, 5 & 6. MAIN WORKSPACE: EDITOR & STYLING + LIVE PREVIEW & IMAGE
-       ===================================================================== -->
-  <main class="mx-auto max-w-[1440px] px-4 py-5 sm:px-6">
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
-      <!-- ===============================================================
-           LEFT / PRIMARY COLUMN (7 cols): FORMULA BAR + STYLING + GRID
-           =============================================================== -->
-      <section aria-label="محرر الجدول والمعادلات والألوان" class="space-y-4 lg:col-span-7">
-        <!-- Formula Bar & Quick Formula Helper -->
-        <div class="studio-card space-y-3 p-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="space-y-4">
+          <!-- Rows Stepper -->
+          <div>
+            <label for="rowsCountInput" class="mb-1.5 block text-sm font-extrabold text-slate-700">
+              عدد الصفوف <span class="font-normal text-slate-400">(1 إلى 50)</span>
+            </label>
             <div class="flex items-center gap-2">
-              <span class="rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-black text-white" dir="ltr" id="activeCellRef">
-                D2
-              </span>
-              <span class="text-xs font-extrabold text-slate-700">شريط المعادلات والقيم</span>
+              <button
+                type="button"
+                id="rowsMinusBtn"
+                aria-label="تقليل الصفوف"
+                class="tap-btn flex w-12 shrink-0 items-center justify-center border border-slate-200 bg-slate-100 text-xl font-black text-slate-800 hover:bg-slate-200"
+              >
+                −
+              </button>
+              <input
+                type="number"
+                id="rowsCountInput"
+                min="1"
+                max="50"
+                value="5"
+                class="h-11 w-full rounded-2xl border border-slate-300 bg-white text-center text-lg font-black text-slate-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20"
+              />
+              <button
+                type="button"
+                id="rowsPlusBtn"
+                aria-label="زيادة الصفوف"
+                class="tap-btn flex w-12 shrink-0 items-center justify-center border border-slate-200 bg-slate-100 text-xl font-black text-slate-800 hover:bg-slate-200"
+              >
+                +
+              </button>
             </div>
-            <span class="text-xs font-semibold text-slate-500">
-              النتيجة المحسوبة: <strong id="activeCellEvaluated" class="text-emerald-700">—</strong>
-            </span>
           </div>
 
-          <!-- Direct Formula / Cell Value Input -->
-          <div class="flex flex-col gap-2 sm:flex-row">
+          <!-- Columns Stepper -->
+          <div>
+            <label for="colsCountInput" class="mb-1.5 block text-sm font-extrabold text-slate-700">
+              عدد الأعمدة <span class="font-normal text-slate-400">(1 إلى 20)</span>
+            </label>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                id="colsMinusBtn"
+                aria-label="تقليل الأعمدة"
+                class="tap-btn flex w-12 shrink-0 items-center justify-center border border-slate-200 bg-slate-100 text-xl font-black text-slate-800 hover:bg-slate-200"
+              >
+                −
+              </button>
+              <input
+                type="number"
+                id="colsCountInput"
+                min="1"
+                max="20"
+                value="4"
+                class="h-11 w-full rounded-2xl border border-slate-300 bg-white text-center text-lg font-black text-slate-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20"
+              />
+              <button
+                type="button"
+                id="colsPlusBtn"
+                aria-label="زيادة الأعمدة"
+                class="tap-btn flex w-12 shrink-0 items-center justify-center border border-slate-200 bg-slate-100 text-xl font-black text-slate-800 hover:bg-slate-200"
+              >
+                +
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Optional File Name Input -->
+        <div class="border-t border-slate-100 pt-3">
+          <label for="fileNameInput" class="mb-1 block text-xs font-extrabold text-slate-600">
+            اسم الملف عند التنزيل
+          </label>
+          <div class="flex items-center overflow-hidden rounded-2xl border border-slate-300 bg-slate-50">
             <input
               type="text"
-              id="formulaBarInput"
-              class="studio-input flex-1 px-3.5 py-2 text-sm font-bold text-slate-900"
-              placeholder="اكتب قيمة أو معادلة تبدأ بـ = مثل =SUM(C2:C5) أو =B2*C2"
+              id="fileNameInput"
+              value="جدولي"
+              placeholder="جدولي"
+              class="h-11 w-full bg-white px-3.5 text-sm font-bold text-slate-900 outline-none"
             />
-            <button
-              type="button"
-              id="applyFormulaBarBtn"
-              class="studio-btn bg-emerald-600 px-4 py-2 text-xs text-white hover:bg-emerald-700 sm:text-sm"
-            >
-              تطبيق على الخلية
-            </button>
+            <span class="px-3 text-xs font-extrabold text-slate-500" dir="ltr">.xlsx</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Card B: Row & Column Coloring Card -->
+      <section aria-label="تلوين صف أو عمود" class="soft-card flex flex-col justify-between space-y-4 p-5 md:col-span-7">
+        <div>
+          <span class="inline-block rounded-full bg-emerald-50 px-3 py-1 text-xs font-extrabold text-emerald-700">
+            الخطوة 2
+          </span>
+          <h2 class="mt-1.5 text-lg font-black text-slate-900">تلوين عمود أو صف ولون الخط</h2>
+          <p class="text-xs text-slate-500">اختر العمود أو الصف، ثم اختر لون الخلفية ولون الكتابة واضغط تطبيق.</p>
+        </div>
+
+        <!-- Target Type Toggle + Dynamic Dropdown -->
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <span class="mb-1.5 block text-xs font-extrabold text-slate-700">ماذا تريد أن تلوّن؟</span>
+            <div class="grid grid-cols-2 gap-1.5 rounded-2xl border border-slate-200 bg-slate-100 p-1">
+              <button
+                type="button"
+                id="targetColModeBtn"
+                class="tap-btn rounded-xl bg-emerald-600 px-3 text-sm text-white shadow-sm"
+              >
+                تلوين عمود
+              </button>
+              <button
+                type="button"
+                id="targetRowModeBtn"
+                class="tap-btn rounded-xl bg-transparent px-3 text-sm text-slate-700 hover:bg-white/70"
+              >
+                تلوين صف
+              </button>
+            </div>
           </div>
 
-          <!-- Quick Formula Insert Buttons -->
-          <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
-            <span class="text-xs font-extrabold text-slate-500">إدراج سريع للخلية النشطة:</span>
-            <button
-              type="button"
-              data-insert-fn="SUM"
-              class="studio-btn border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-extrabold text-emerald-900 hover:bg-emerald-100"
-              dir="ltr"
+          <div>
+            <label for="targetIndexSelect" id="targetSelectLabel" class="mb-1.5 block text-xs font-extrabold text-slate-700">
+              اختر العمود
+            </label>
+            <select
+              id="targetIndexSelect"
+              class="h-12 w-full rounded-2xl border border-slate-300 bg-white px-3.5 text-sm font-extrabold text-slate-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20"
+            ></select>
+          </div>
+        </div>
+
+        <!-- Background Color Swatches + Custom Color -->
+        <div class="rounded-2xl border border-slate-200/90 bg-slate-50/80 p-3.5">
+          <div class="mb-2 flex items-center justify-between">
+            <span class="text-xs font-extrabold text-slate-700">لون الخلفية</span>
+            <span id="selectedBgName" class="text-xs font-bold text-emerald-700">أخضر نعناعي</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div id="bgSwatchesList" class="flex flex-wrap items-center gap-2"></div>
+            <label
+              title="اختيار لون خلفية مخصص"
+              class="flex h-[38px] cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
             >
-              =SUM(...)
-            </button>
-            <button
-              type="button"
-              data-insert-fn="AVERAGE"
-              class="studio-btn border border-sky-300 bg-sky-50 px-2.5 py-1 text-xs font-extrabold text-sky-900 hover:bg-sky-100"
-              dir="ltr"
+              <span>مخصص</span>
+              <input type="color" id="customBgColorInput" value="#d1fae5" class="h-6 w-6 cursor-pointer border-0 bg-transparent p-0" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Font Color Swatches + Custom Color -->
+        <div class="rounded-2xl border border-slate-200/90 bg-slate-50/80 p-3.5">
+          <div class="mb-2 flex items-center justify-between">
+            <span class="text-xs font-extrabold text-slate-700">لون الخط</span>
+            <span id="selectedFontName" class="text-xs font-bold text-emerald-700">كحلي داكن</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div id="fontSwatchesList" class="flex flex-wrap items-center gap-2"></div>
+            <label
+              title="اختيار لون خط مخصص"
+              class="flex h-[38px] cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
             >
-              =AVERAGE(...)
-    
+              <span>مخصص</span>
+              <input type="color" id="customFontColorInput" value="#1e293b" class="h-6 w-6 cursor-pointer border-0 bg-transparent p-0" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Apply & Reset Buttons -->
+        <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <button
+            type="button"
+            id="applyColorBtn"
+            class="tap-btn bg-emerald-600 px-4 text-sm text-white shadow-sm hover:bg-emerald-700 sm:text-base"
+          >
+            تطبيق اللون
+          </button>
+          <button
+            type="button"
+            id="resetColorBtn"
+            class="tap-btn border border-slate-300 bg-white px-4 text-sm text-slate-700 hover:bg-slate-100 sm:text-base"
+          >
+            إزالة لون المحدد
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===================================================================
+         4. INTERACTIVE TABLE EDITOR + LIVE FORMULA PREVIEW
+         =================================================================== -->
+    <section aria-label="الجدول والمعاينة" class="soft-card space-y-4 p-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="inline-block rounded-full bg-emerald-50 px-3 py-1 text-xs font-extrabold text-emerald-700">
+            الخطوة 3
+          </span>
+          <h2 class="mt-1 text-lg font-black text-slate-900">اكتب بياناتك أو معادلاتك في الجدول</h2>
+          <p class="text-xs text-slate-500">
+            يمكنك كتابة نصوص، أرقام، أو معادلات إكسل تبدأ بـ <code dir="ltr" class="rounded bg-slate-100 px-1.5 py-0.5 font-bold text-emerald-700">=</code> مثل <code dir="ltr" class="rounded bg-slate-100 px-1.5 py-0.5 font-bold text-slate-700">=SUM(A1:A4)</code> أو <code dir="ltr" class="rounded bg-slate-100 px-1.5 py-0.5 font-bold text-slate-700">=A1+B1</code>
+          </p>
+        </div>
+
+        <!-- Edit Mode vs Result Preview Toggle -->
+        <div class="flex w-full items-center gap-1.5 rounded-2xl border border-slate-200 bg-slate-100 p-1 sm:w-auto">
+          <button
+            type="button"
+            id="editModeBtn"
+            class="tap-btn flex-1 rounded-xl bg-emerald-600 px-4 text-sm text-white shadow-sm sm:flex-initial"
+          >
+            وضع التعديل
+          </button>
+          <button
+            type="button"
+            id="previewModeBtn"
+            class="tap-btn flex-1 rounded-xl bg-transparent px-4 text-sm text-slate-700 hover:bg-white/80 sm:flex-initial"
+          >
+            معاينة النتيجة
+          </button>
+        </div>
+      </div>
+
+      <!-- Scrollable Spreadsheet Container -->
+      <div class="table-scroll-wrap">
+        <table class="excel-grid" id="spreadsheetTable">
+          <thead id="spreadsheetHead"></thead>
+          <tbody id="spreadsheetBody"></tbody>
+        </table>
+      </div>
+
+      <!-- Subtle Footer Status & Quick Formula Hint -->
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+        <span id="gridSummaryText" class="font-bold text-slate-600">5 صفوف × 4 أعمدة</span>
+        <span id="autoSaveStatus" class="font-semibold text-emerald-700">يتم الحفظ تلقائيًا على جهازك</span>
+      </div>
+    </section>
+  </main>
+
+  <footer class="py-6 text-center text-xs font-semibold text-slate-400">
+    صانع الإكسل — بسيط وسريع ومهيأ للهاتف والكمبيوتر
+  </footer>
+
+  <!-- =====================================================================
+       APPLICATION JAVASCRIPT (Safe DOMContentLoaded, Zero External UI Deps)
+       ===================================================================== -->
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      "use strict";
+
+      var STORAGE_KEY = "sana_excel_simple_v2";
+
+      /* -------------------------------------------------------------------
+         Curated Soft & Pleasant Color Swatches
+         ------------------------------------------------------------------- */
+      var BG_SWATCHES = [
+        { name: "أخضر نعناعي", hex: "#d1fae5" },
+        { name: "أزرق سماوي", hex: "#e0f2fe" },
+        { name: "أصفر ناعم", hex: "#fef9c3" },
+        { name: "خوخي دافئ", hex: "#ffedd5" },
+        { name: "لافندر هادئ", hex: "#f3e8ff" },
+        { name: "رمادي ناعم", hex: "#f1f5f9" },
+        { name: "أبيض صافي", hex: "#ffffff" },
+        { name: "وردي فاتح", hex: "#ffe4e6" }
+      ];
+
+      var FONT_SWATCHES = [
+        { name: "كحلي داكن", hex: "#1e293b" },
+        { name: "أبيض", hex: "#ffffff" },
+        { name: "أخضر زمردي", hex: "#047857" },
+        { name: "أزرق ملكي", hex: "#1d4ed8" },
+        { name: "أحمر قرمزي", hex: "#be123c" },
+        { name: "عنبري داكن", hex: "#b45309" }
+      ];
+
+      /* -------------------------------------------------------------------
+         State Management
+         ------------------------------------------------------------------- */
+      var state = {
+        rows: 5,
+        cols: 4,
+        fileName: "جدولي",
+        cells: [],
+        styles: []
+      };
+
+      var ui = {
+        mode: "edit", // "edit" | "preview"
+        targetType: "col", // "col" | "row"
+        targetIndex: 0,
+        selectedBg: "#d1fae5",
+        selectedFont: "#1e293b"
+      };
+
+      function createDefaultCellStyle() {
+        return {
+          bg: "#ffffff",
+          color: "#1e293b"
+        };
+      }
+
+      function createFreshGrid(rowCount, colCount) {
+        var cells = [];
+        var styles = [];
+        for (var r = 0; r < rowCount; r++) {
+          var rCells = [];
+          var rStyles = [];
+          for (var c = 0; c < colCount; c++) {
+            rCells.push("");
+            rStyles.push(createDefaultCellStyle());
+          }
+          cells.push(rCells);
+          styles.push(rStyles);
+        }
+        return { cells: cells, styles: styles };
+      }
+
+      /* -------------------------------------------------------------------
+         Column Index <-> Excel Column Letter Helpers (0 -> A, 25 -> Z)
+         ------------------------------------------------------------------- */
+      function colIndexToLetter(index) {
+        var n = index;
+        var result = "";
+        while (n >= 0) {
+          result = String.fromCharCode((n % 26) + 65) + result;
+          n = Math.floor(n / 26) - 1;
+        }
+        return result;
+      }
+
+      function letterToColIndex(letters) {
+        var clean = String(letters || "").toUpperCase();
+        var num = 0;
+        for (var i = 0; i < clean.length; i++) {
+          num = num * 26 + (clean.charCodeAt(i) - 64);
+        }
+        return num - 1;
+      }
+
+      /* -------------------------------------------------------------------
+         Safe LocalStorage Persistence (Works inside WebViews & Mobile Apps)
+         ------------------------------------------------------------------- */
+      function saveStateSafely() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          var statusEl = document.getElementById("autoSaveStatus");
+          if (statusEl) {
+            statusEl.textContent = "تم الحفظ تلقائيًا";
+          }
+        } catch (err) {
+          // Silently ignore storage restrictions in private modes or sandboxed WebViews
+        }
+      }
+
+      function loadStateSafely() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            var fresh = createFreshGrid(5, 4);
+            state.cells = fresh.cells;
+            state.styles = fresh.styles;
+            return;
+          }
+          var parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            state.rows = clampNumber(parsed.rows, 1, 50, 5);
+            state.cols = clampNumber(parsed.cols, 1, 20, 4);
+            state.fileName = typeof parsed.fileName === "string" && parsed.fileName.trim() ? parsed.fileName : "جدولي";
+            state.cells = Array.isArray(parsed.cells) ? parsed.cells : [];
+            state.styles = Array.isArray(parsed.styles) ? parsed.styles : [];
+            syncMatrixDimensions();
+          }
+        } catch (err) {
+          var fallback = createFreshGrid(5, 4);
+          state.cells = fallback.cells;
+          state.styles = fallback.styles;
+        }
+      }
+
+      function clampNumber(val, min, max, fallback) {
+        var parsed = parseInt(val, 10);
+        if (isNaN(parsed)) return fallback;
+        return Math.max(min, Math.min(max, parsed));
+      }
+
+      function syncMatrixDimensions() {
+        var nextCells = [];
+        var nextStyles = [];
+        for (var r = 0; r < state.rows; r++) {
+          var oldRowCells = state.cells[r] || [];
+          var oldRowStyles = state.styles[r] || [];
+          var rCells = [];
+          var rStyles = [];
+          for (var c = 0; c < state.cols; c++) {
+            rCells.push(oldRowCells[c] !== undefined ? String(oldRowCells[c]) : "");
+            var oldSt = oldRowStyles[c];
+            rStyles.push({
+              bg: oldSt && oldSt.bg ? oldSt.bg : "#ffffff",
+              color: oldSt && oldSt.color ? oldSt.color : "#1e293b"
+            });
+          }
+          nextCells.push(rCells);
+          nextStyles.push(rStyles);
+        }
+        state.cells = nextCells;
+        state.styles = nextStyles;
+
+        var maxIndex = ui.targetType === "col" ? state.cols - 1 : state.rows - 1;
+        if (ui.targetIndex > maxIndex) {
+          ui.targetIndex = Math.max(0, maxIndex);
+        }
+      }
+
+      /* -------------------------------------------------------------------
+         In-Page Toast Banner (Zero native alert() or confirm())
+         ------------------------------------------------------------------- */
+      var toastTimer = null;
+
+      function showBanner(message, options) {
+        var opts = options || {};
+        var banner = document.getElementById("toastBanner");
+        var msgEl = document.getElementById("toastMessage");
+        var actionsEl = document.getElementById("toastActions");
+
+        if (toastTimer) {
+          clearTimeout(toastTimer);
+          toastTimer = null;
+        }
+
+        msgEl.textContent = message;
+        actionsEl.innerHTML = "";
+
+        if (opts.isError) {
+          banner.className = "flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-900 shadow-sm";
+        } else {
+          banner.className = "flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-950 shadow-sm";
+        }
+
+        if (typeof opts.onConfirm === "function") {
+          var confirmBtn = document.createElement("button");
+          confirmBtn.type = "button";
+          confirmBtn.textContent = opts.confirmText || "نعم، تأكيد";
+          confirmBtn.className = "tap-btn bg-rose-600 px-3.5 text-xs text-white hover:bg-rose-700";
+          confirmBtn.style.minHeight = "36px";
+          confirmBtn.addEventListener("click", function () {
+            hideBanner();
+            opts.onConfirm();
+          });
+
+          var cancelBtn = document.createElement("button");
+          cancelBtn.type = "button";
+          cancelBtn.textContent = "إلغاء";
+          cancelBtn.className = "tap-btn border border-slate-300 bg-white px-3.5 text-xs text-slate-700 hover:bg-slate-100";
+          cancelBtn.style.minHeight = "36px";
+          cancelBtn.addEventListener("click", hideBanner);
+
+          actionsEl.appendChild(confirmBtn);
+          actionsEl.appendChild(cancelBtn);
+        } else {
+          var closeBtn = document.createElement("button");
+          closeBtn.type = "button";
+          closeBtn.textContent = "إغلاق";
+          closeBtn.className = "tap-btn border border-slate-200 bg-white px-3 text-xs text-slate-700 hover:bg-slate-100";
+          closeBtn.style.minHeight = "34px";
+          closeBtn.addEventListener("click", hideBanner);
+          actionsEl.appendChild(closeBtn);
+
+          toastTimer = setTimeout(hideBanner, 4200);
+        }
+      }
+
+      function hideBanner() {
+        var banner = document.getElementById("toastBanner");
+        banner.className = "hidden";
+      }
+
+      /* -------------------------------------------------------------------
+         Basic Formula Evaluation Engine (=SUM, =AVERAGE, =MIN, =MAX, + - * /)
+         ------------------------------------------------------------------- */
+      function evaluateCellValue(rIdx, cIdx, visited) {
+        var stack = visited || {};
+        var key = rIdx + ":" + cIdx;
+        if (stack[key]) {
+          return "#تكرار!";
+        }
+        stack[key] = true;
+
+        var raw = state.cells[rIdx] && state.cells[rIdx][cIdx] !== undefined ? String(state.cells[rIdx][cIdx]).trim() : "";
+        if (!raw) return "";
+
+        if (raw.charAt(0) !== "=") {
+          var numVal = Number(raw.replace(/,/g, ""));
+          if (!isNaN(numVal) && raw !== "") {
+            return numVal;
+          }
+          return raw;
+        }
+
+        var expr = raw.slice(1).trim().toUpperCase();
+        if (!expr) return "";
+
+        var circularError = false;
+
+        // Replace range functions like SUM(A1:A4), AVERAGE(B1:B3), MIN, MAX, COUNT
+        expr = expr.replace(/\b(SUM|AVERAGE|AVG|MIN|MAX|COUNT)\s*\(\s*([A-Z]+)(\d+)\s*:\s*([A-Z]+)(\d+)\s*\)/g, function (_, fn, c1Str, r1Str, c2Str, r2Str) {
+          var cStart = letterToColIndex(c1Str);
+          var rStart = parseInt(r1Str, 10) - 1;
+          var cEnd = letterToColIndex(c2Str);
+          var rEnd = parseInt(r2Str, 10) - 1;
+
+          var minR = Math.min(rStart, rEnd);
+          var maxR = Math.max(rStart, rEnd);
+          var minC = Math.min(cStart, cEnd);
+          var maxC = Math.max(cStart, cEnd);
+
+          var nums = [];
+          for (var r = minR; r <= maxR; r++) {
+            for (var c = minC; c <= maxC; c++) {
+              if (r >= 0 && r < state.rows && c >= 0 && c < state.cols) {
+                var cloneVisited = Object.assign({}, stack);
+                var val = evaluateCellValue(r, c, cloneVisited);
+                if (val === "#تكرار!") {
+                  circularError = true;
+                  return "0";
+                }
+                if (typeof val === "number" && isFinite(val)) {
+                  nums.push(val);
+                }
+              }
+            }
+          }
+
+          if (fn === "COUNT") return String(nums.length);
+          if (nums.length === 0) return "0";
+          if (fn === "SUM") {
+            return String(nums.reduce(function (acc, n) { return acc + n; }, 0));
+          }
+          if (fn === "AVERAGE" || fn === "AVG") {
+            return String(nums.reduce(function (acc, n) { return acc + n; }, 0) / nums.length);
+          }
+          if (fn === "MIN") return String(Math.min.apply(null, nums));
+          if (fn === "MAX") return String(Math.max.apply(null, nums));
+          return "0";
+        });
+
+        if (circularError) return "#تكرار!";
+
+        // Replace individual cell references like A1, B2
+        expr = expr.replace(/\b([A-Z]+)(\d+)\b/g, function (_, colLetters, rowDigits) {
+          var targetC = letterToColIndex(colLetters);
+          var targetR = parseInt(rowDigits, 10) - 1;
+          if (targetR < 0 || targetR >= state.rows || targetC < 0 || targetC >= state.cols) {
+            return "0";
+          }
+          var cloneVisited = Object.assign({}, stack);
+          var val = evaluateCellValue(targetR, targetC, cloneVisited);
+          if (val === "#تكرار!") {
+            circularError = true;
+            return "0";
+          }
+          return typeof val === "number" && isFinite(val) ? String(val) : "0";
+        });
+
+        if (circularError) return "#تكرار!";
+
+        // Strictly permit numbers and arithmetic operators only
+        if (!/^[0-9+\-*/().\s]+$/.test(expr)) {
+          return "#معادلة؟";
+        }
+
+        try {
+          var result = Function('"use strict"; return (' + expr + ");")();
+          if (typeof result === "number" && isFinite(result)) {
+            return Number.isInteger(result) ? result : Math.round(result * 1000) / 1000;
+          }
+          return "#خطأ";
+        } catch (err) {
+          return "#معادلة؟";
+        }
+      }
+
+      /* -------------------------------------------------------------------
+         Render Color Swatches & Dropdown Selectors
+         ------------------------------------------------------------------- */
+      function renderColorSwatches() {
+        var bgList = document.getElementById("bgSwatchesList");
+        var fontList = document.getElementById("fontSwatchesList");
+
+        bgList.innerHTML = "";
+        BG_SWATCHES.forEach(function (swatch) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.title = swatch.name;
+          btn.setAttribute("aria-label", swatch.name);
+          btn.style.backgroundColor = swatch.hex;
+          btn.className = "swatch-circle" + (ui.selectedBg.toLowerCase() === swatch.hex.toLowerCase() ? " is-selected" : "");
+          btn.addEventListener("click", function () {
+            ui.selectedBg = swatch.hex;
+            document.getElementById("customBgColorInput").value = swatch.hex;
+            document.getElementById("selectedBgName").textContent = swatch.name;
+            renderColorSwatches();
+          });
+          bgList.appendChild(btn);
+        });
+
+        fontList.innerHTML = "";
+        FONT_SWATCHES.forEach(function (swatch) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.title = swatch.name;
+          btn.setAttribute("aria-label", swatch.name);
+          btn.textContent = "أ";
+          btn.style.color = swatch.hex;
+          btn.style.backgroundColor = swatch.hex.toLowerCase() === "#ffffff" ? "#334155" : "#ffffff";
+          btn.className = "swatch-circle" + (ui.selectedFont.toLowerCase() === swatch.hex.toLowerCase() ? " is-selected" : "");
+          btn.addEventListener("click", function () {
+            ui.selectedFont = swatch.hex;
+            document.getElementById("customFontColorInput").value = swatch.hex;
+            document.getElementById("selectedFontName").textContent = swatch.name;
+            renderColorSwatches();
+          });
+          fontList.appendChild(btn);
+        });
+      }
+
+      function renderTargetSelector() {
+        var colBtn = document.getElementById("targetColModeBtn");
+        var rowBtn = document.getElementById("targetRowModeBtn");
+        var labelEl = document.getElementById("targetSelectLabel");
+        var selectEl = document.getElementById("targetIndexSelect");
+
+        if (ui.targetType === "col") {
+          colBtn.className = "tap-btn rounded-xl bg-emerald-600 px-3 text-sm text-white shadow-sm";
+          rowBtn.className = "tap-btn rounded-xl bg-transparent px-3 text-sm text-slate-700 hover:bg-white/70";
+          labelEl.textContent = "اختر العمود";
+        } else {
+          rowBtn.className = "tap-btn rounded-xl bg-emerald-600 px-3 text-sm text-white shadow-sm";
+          colBtn.className = "tap-btn rounded-xl bg-transparent px-3 text-sm text-slate-700 hover:bg-white/70";
+          labelEl.textContent = "اختر الصف";
+        }
+
+        selectEl.innerHTML = "";
+        var count = ui.targetType === "col" ? state.cols : state.rows;
+        if (ui.targetIndex >= count) {
+          ui.targetIndex = Math.max(0, count - 1);
+        }
+
+        for (var i = 0; i < count; i++) {
+          var opt = document.createElement("option");
+          opt.value = String(i);
+          if (ui.targetType === "col") {
+            opt.textContent = "العمود " + colIndexToLetter(i);
+          } else {
+            opt.textContent = "الصف " + (i + 1);
+          }
+          if (i === ui.targetIndex) {
+            opt.selected = true;
+          }
+          selectEl.appendChild(opt);
+        }
+      }
+
+      /* -------------------------------------------------------------------
+         Render Interactive Table (Edit Mode & Result Preview Mode)
+         ------------------------------------------------------------------- */
+      function renderTable() {
+        var thead = document.getElementById("spreadsheetHead");
+        var tbody = document.getElementById("spreadsheetBody");
+        var summaryEl = document.getElementById("gridSummaryText");
+
+        summaryEl.textContent = state.rows + " صفوف × " + state.cols + " أعمدة";
+
+        // Build Column Letters Header (A, B, C...)
+        var headRow = document.createElement("tr");
+        headRow.className = "bg-slate-100 text-xs font-black text-slate-600";
+
+        var cornerTh = document.createElement("th");
+        cornerTh.className = "w-12 bg-slate-200/80 py-3 text-center text-slate-500";
+        cornerTh.textContent = "#";
+        headRow.appendChild(cornerTh);
+
+        for (var c = 0; c < state.cols; c++) {
+          (function (colIdx) {
+            var th = document.createElement("th");
+            var isTargetCol = ui.targetType === "col" && ui.targetIndex === colIdx;
+            th.className =
+              "cursor-pointer py-3 text-center transition-colors " +
+              (isTargetCol ? "bg-emerald-100 text-emerald-900" : "bg-slate-100 text-emerald-700 hover:bg-emerald-50");
+            th.textContent = colIndexToLetter(colIdx);
+            th.title = "اضغط لاختيار العمود " + colIndexToLetter(colIdx) + " للتلوين";
+            th.addEventListener("click", function () {
+              ui.targetType = "col";
+              ui.targetIndex = colIdx;
+              renderTargetSelector();
+              renderTable();
+            });
+            headRow.appendChild(th);
+          })(c);
+        }
+
+        thead.innerHTML = "";
+        thead.appendChild(headRow);
+
+        // Build Data Rows (1, 2, 3...)
+        tbody.innerHTML = "";
+        for (var r = 0; r < state.rows; r++) {
+          (function (rowIdx) {
+            var tr = document.createElement("tr");
+
+            var rowTh = document.createElement("td");
+            var isTargetRow = ui.targetType === "row" && ui.targetIndex === rowIdx;
+            rowTh.className =
+              "cursor-pointer text-center text-xs font-black transition-colors " +
+              (isTargetRow ? "bg-emerald-100 text-emerald-900" : "bg-slate-50 text-slate-500 hover:bg-emerald-50");
+            rowTh.textContent = String(rowIdx + 1);
+            rowTh.title = "اضغط لاختيار الصف " + (rowIdx + 1) + " للتلوين";
+            rowTh.addEventListener("click", function () {
+              ui.targetType = "row";
+              ui.targetIndex = rowIdx;
+              renderTargetSelector();
+              renderTable();
+            });
+            tr.appendChild(rowTh);
+
+            for (var c = 0; c < state.cols; c++) {
+              (function (colIdx) {
+                var td = document.createElement("td");
+                var cellStyle = state.styles[rowIdx][colIdx] || createDefaultCellStyle();
+                var rawValue = state.cells[rowIdx][colIdx] || "";
+                var isFormula = rawValue.trim().charAt(0) === "=";
+
+                td.style.backgroundColor = cellStyle.bg;
+                td.style.color = cellStyle.color;
+
+                if (ui.mode === "edit") {
+                  var input = document.createElement("input");
+                  input.type = "text";
+                  input.value = rawValue;
+                  input.placeholder = rowIdx === 0 ? "عنوان أو نص" : "";
+                  input.className = "grid-cell-input";
+                  input.style.color = cellStyle.color;
+                  if (isFormula) {
+                    input.style.fontWeight = "800";
+                  }
+
+                  input.addEventListener("input", function (e) {
+                    state.cells[rowIdx][colIdx] = e.target.value;
+                    saveStateSafely();
+                  });
+
+                  td.appendChild(input);
+                } else {
+                  var previewDiv = document.createElement("div");
+                  previewDiv.className = "grid-cell-preview";
+                  var evaluated = evaluateCellValue(rowIdx, colIdx);
+                  var isError = typeof evaluated === "string" && evaluated.charAt(0) === "#";
+                  previewDiv.style.color = isError ? "#be123c" : cellStyle.color;
+                  previewDiv.textContent = evaluated === "" ? "" : String(evaluated);
+                  td.appendChild(previewDiv);
+                }
+
+                tr.appendChild(td);
+              })(c);
+            }
+
+            tbody.appendChild(tr);
+          })(r);
+        }
+      }
+
+      function updateModeButtons() {
+        var editBtn = document.getElementById("editModeBtn");
+        var previewBtn = document.getElementById("previewModeBtn");
+
+        if (ui.mode === "edit") {
+          editBtn.className = "tap-btn flex-1 rounded-xl bg-emerald-600 px-4 text-sm text-white shadow-sm sm:flex-initial";
+          previewBtn.className = "tap-btn flex-1 rounded-xl bg-transparent px-4 text-sm text-slate-700 hover:bg-white/80 sm:flex-initial";
+        } else {
+          previewBtn.className = "tap-btn flex-1 rounded-xl bg-emerald-600 px-4 text-sm text-white shadow-sm sm:flex-initial";
+          editBtn.className = "tap-btn flex-1 rounded-xl bg-transparent px-4 text-sm text-slate-700 hover:bg-white/80 sm:flex-initial";
+        }
+      }
+
+      /* -------------------------------------------------------------------
+         Grid Size Stepper & Input Handlers
+         ------------------------------------------------------------------- */
+      function setGridDimensions(newRows, newCols) {
+        state.rows = clampNumber(newRows, 1, 50, state.rows);
+        state.cols = clampNumber(newCols, 1, 20, state.cols);
+
+        document.getElementById("rowsCountInput").value = String(state.rows);
+        document.getElementById("colsCountInput").value = String(state.cols);
+
+        syncMatrixDimensions();
+        saveStateSafely();
+        renderTargetSelector();
+        renderTable();
+      }
+
+      document.getElementById("rowsMinusBtn").addEventListener("click", function () {
+        setGridDimensions(state.rows - 1, state.cols);
+      });
+
+      document.getElementById("rowsPlusBtn").addEventListener("click", function () {
+        setGridDimensions(state.rows + 1, state.cols);
+      });
+
+      document.getElementById("rowsCountInput").addEventListener("change", function (e) {
+        setGridDimensions(e.target.value, state.cols);
+      });
+
+      document.getElementById("colsMinusBtn").addEventListener("click", function () {
+        setGridDimensions(state.rows, state.cols - 1);
+      });
+
+      document.getElementById("colsPlusBtn").addEventListener("click", function () {
+        setGridDimensions(state.rows, state.cols + 1);
+      });
+
+      document.getElementById("colsCountInput").addEventListener("change", function (e) {
+        setGridDimensions(state.rows, e.target.value);
+      });
+
+      document.getElementById("fileNameInput").addEventListener("input", function (e) {
+        state.fileName = e.target.value;
+        saveStateSafely();
+      });
+
+      /* -------------------------------------------------------------------
+         Row & Column Coloring Handlers
+         ------------------------------------------------------------------- */
+      document.getElementById("targetColModeBtn").addEventListener("click", function () {
+        ui.targetType = "col";
+        ui.targetIndex = 0;
+        renderTargetSelector();
+        renderTable();
+      });
+
+      document.getElementById("targetRowModeBtn").addEventListener("click", function () {
+        ui.targetType = "row";
+        ui.targetIndex = 0;
+        renderTargetSelector();
+        renderTable();
+      });
+
+      document.getElementById("targetIndexSelect").addEventListener("change", function (e) {
+        ui.targetIndex = clampNumber(e.target.value, 0, 50, 0);
+        renderTable();
+      });
+
+      document.getElementById("customBgColorInput").addEventListener("input", function (e) {
+        ui.selectedBg = e.target.value;
+        document.getElementById("selectedBgName").textContent = "لون مخصص";
+        renderColorSwatches();
+      });
+
+      document.getElementById("customFontColorInput").addEventListener("input", function (e) {
+        ui.selectedFont = e.target.value;
+        document.getElementById("selectedFontName").textContent = "لون مخصص";
+        renderColorSwatches();
+      });
+
+      document.getElementById("applyColorBtn").addEventListener("click", function () {
+        if (ui.targetType === "col") {
+          var c = ui.targetIndex;
+          for (var r = 0; r < state.rows; r++) {
+            state.styles[r][c] = { bg: ui.selectedBg, color: ui.selectedFont };
+          }
+          showBanner("تم تلوين العمود " + colIndexToLetter(c) + " بنجاح.");
+        } else {
+          var targetR = ui.targetIndex;
+          for (var col = 0; col < state.cols; col++) {
+            state.styles[targetR][col] = { bg: ui.selectedBg, color: ui.selectedFont };
+          }
+          showBanner("تم تلوين الصف " + (targetR + 1) + " بنجاح.");
+        }
+        saveStateSafely();
+        renderTable();
+      });
+
+      document.getElementById("resetColorBtn").addEventListener("click", function () {
+        if (ui.targetType === "col") {
+          var c = ui.targetIndex;
+          for (var r = 0; r < state.rows; r++) {
+            state.styles[r][c] = createDefaultCellStyle();
+          }
+          showBanner("تمت إزالة اللون عن العمود " + colIndexToLetter(c) + ".");
+        } else {
+          var targetR = ui.targetIndex;
+          for (var col = 0; col < state.cols; col++) {
+            state.styles[targetR][col] = createDefaultCellStyle();
+          }
+          showBanner("تمت إزالة اللون عن الصف " + (targetR + 1) + ".");
+        }
+        saveStateSafely();
+        renderTable();
+      });
+
+      /* -------------------------------------------------------------------
+         Edit Mode / Result Preview Switch & Clear Table Confirmation
+         ------------------------------------------------------------------- */
+      document.getElementById("editModeBtn").addEventListener("click", function () {
+        ui.mode = "edit";
+        updateModeButtons();
+        renderTable();
+      });
+
+      document.getElementById("previewModeBtn").addEventListener("click", function () {
+        ui.mode = "preview";
+        updateModeButtons();
+        renderTable();
+      });
+
+      document.getElementById("clearTableBtn").addEventListener("click", function () {
+        showBanner("هل تريد مسح جميع البيانات والألوان والبدء بجدول فارغ؟", {
+          confirmText: "نعم، امسح الجدول",
+          onConfirm: function () {
+            var fresh = createFreshGrid(state.rows, state.cols);
+            state.cells = fresh.cells;
+            state.styles = fresh.styles;
+            saveStateSafely();
+            renderTable();
+            showBanner("تم مسح الجدول بنجاح.");
+          }
+        });
+      });
+
+      /* -------------------------------------------------------------------
+         Bulletproof .XLSX Export with ExcelJS
+         ------------------------------------------------------------------- */
+      function toExcelArgb(hex, fallbackArgb) {
+        var clean = String(hex || "").replace("#", "").trim();
+        if (!/^[0-9a-fA-F]{6}$/.test(clean)) {
+          return fallbackArgb;
+        }
+        return "FF" + clean.toUpperCase();
+      }
+
+      function sanitizeExportFileName(rawName) {
+        var cleaned = String(rawName || "").trim().replace(/[\\/:*?"<>|]+/g, "-");
+        return cleaned || "جدولي";
+      }
+
+      document.getElementById("downloadXlsxBtn").addEventListener("click", async function () {
+        if (typeof window.ExcelJS === "undefined") {
+          showBanner("تعذر تحميل مكتبة التصدير لأن الجهاز غير متصل بالإنترنت حاليًا. اتصل بالإنترنت ثم اضغط تنزيل مرة أخرى.", {
+            isError: true
+          });
+          return;
+        }
+
+        try {
+          var workbook = new window.ExcelJS.Workbook();
+          workbook.creator = "صانع الإكسل";
+          workbook.created = new Date();
+
+          var sheet = workbook.addWorksheet("الجدول", {
+            views: [{ rightToLeft: true }]
+          });
+
+          for (var r = 0; r < state.rows; r++) {
+            var rowValues = [];
+            for (var c = 0; c < state.cols; c++) {
+              var raw = String(state.cells[r][c] || "").trim();
+              if (raw.charAt(0) === "=") {
+                var calc = evaluateCellValue(r, c);
+                rowValues.push({
+                  formula: raw.slice(1),
+                  result: typeof calc === "number" ? calc : undefined
+                });
+              } else if (raw !== "" && !isNaN(Number(raw.replace(/,/g, "")))) {
+                rowValues.push(Number(raw.replace(/,/g, "")));
+              } else {
+                rowValues.push(raw);
+              }
+            }
+
+            var excelRow = sheet.addRow(rowValues);
+            excelRow.height = 26;
+
+            excelRow.eachCell({ includeEmpty: true }, function (cell, colNumber) {
+              var colIdx = colNumber - 1;
+              if (colIdx >= state.cols) return;
+
+              var st = state.styles[r][colIdx] || createDefaultCellStyle();
+              var rawStr = String(state.cells[r][colIdx] || "").trim();
+              var isFormula = rawStr.charAt(0) === "=";
+
+              cell.font = {
+                name: "Tajawal",
+                size: 12,
+                bold: isFormula || r === 0,
+                color: { argb: toExcelArgb(st.color, "FF1E293B") }
+              };
+
+              var fillArgb = toExcelArgb(st.bg, "FFFFFFFF");
+              if (fillArgb !== "FFFFFFFF") {
+                cell.fill = {
+                  type: "pattern",
+                  pattern: "solid",
+                  fgColor: { argb: fillArgb }
+                };
+              }
+
+              cell.alignment = {
+                vertical: "middle",
+                horizontal: "center",
+                wrapText: true
+              };
+
+              cell.border = {
+                top: { style: "thin", color: { argb: "FFCBD5E1" } },
+                bottom: { style: "thin", color: { argb: "FFCBD5E1" } },
+                left: { style: "thin", color: { argb: "FFCBD5E1" } },
+                right: { style: "thin", color: { argb: "FFCBD5E1" } }
+              };
+            });
+          }
+
+          // Auto-fit column widths
+          var colsMeta = [];
+          for (var cIdx = 0; cIdx < state.cols; cIdx++) {
+            var maxLen = 12;
+            for (var rIdx = 0; rIdx < state.rows; rIdx++) {
+              var disp = String(evaluateCellValue(rIdx, cIdx) || "");
+              if (disp.length + 5 > maxLen) {
+                maxLen = disp.length + 5;
+              }
+            }
+            colsMeta.push({ width: Math.min(36, maxLen) });
+          }
+          sheet.columns = colsMeta;
+
+          var buffer = await workbook.xlsx.writeBuffer();
+          var blob = new Blob([buffer], {
+            type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          });
+
+          var finalName = sanitizeExportFileName(state.fileName) + ".xlsx";
+          var downloadUrl = URL.createObjectURL(blob);
+          var link = document.createElement("a");
+          link.href = downloadUrl;
+          link.download = finalName;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setTimeout(function () {
+            URL.revokeObjectURL(downloadUrl);
+          }, 1500);
+
+          showBanner("تم تنزيل الملف «" + finalName + "» بنجاح!");
+        } catch (err) {
+          showBanner("حدث خطأ أثناء تجهيز ملف الإكسل. حاول مرة أخرى.", { isError: true });
+        }
+      });
+
+      /* -------------------------------------------------------------------
+         Initial Boot
+         ------------------------------------------------------------------- */
+      loadStateSafely();
+      document.getElementById("rowsCountInput").value = String(state.rows);
+      document.getElementById("colsCountInput").value = String(state.cols);
+      document.getElementById("fileNameInput").value = state.fileName;
+
+      renderColorSwatches();
+      renderTargetSelector();
+      updateModeButtons();
+      renderTable();
+    });
+  </script>
+</body>
+</html>
+```

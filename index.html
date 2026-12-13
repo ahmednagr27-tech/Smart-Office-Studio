@@ -4,17 +4,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>استوديو الأوفيس الذكي — صانع ملفات Excel و Word و PowerPoint</title>
+  <title>استوديو الأوفيس السهل — إنشاء ملفات Excel و Word و PowerPoint بسهولة</title>
 
-  <!-- Google Fonts: Cairo -->
+  <!-- Google Font: Cairo -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
 
-  <!-- Tailwind CSS CDN -->
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
 
-  <!-- Verified Client-Side Office Generation Libraries -->
+  <!-- Client-Side Office Libraries -->
   <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
@@ -25,8 +25,7 @@
       theme: {
         extend: {
           fontFamily: {
-            sans: ['"Cairo"', 'sans-serif'],
-            display: ['"Cairo"', 'sans-serif'],
+            sans: ['"Cairo"', "sans-serif"],
           },
         },
       },
@@ -34,466 +33,2326 @@
   </script>
 
   <style>
-    :root {
-      --bg-deep: #060913;
-      --bg-slate: #0b1120;
-      --glass-surface: rgba(15, 23, 42, 0.72);
-      --glass-sub: rgba(30, 41, 59, 0.58);
-      --glass-border: rgba(148, 163, 184, 0.16);
-      --glass-border-bright: rgba(129, 140, 248, 0.42);
-    }
-
     * {
       box-sizing: border-box;
     }
 
     body {
       margin: 0;
-      min-height: 100vh;
       font-family: "Cairo", sans-serif;
-      background-color: var(--bg-deep);
-      color: #f8fafc;
+      background: linear-gradient(180deg, #f1f5f9 0%, #e2e8f0 100%);
+      color: #0f172a;
+      min-height: 100vh;
       overflow-x: hidden;
     }
 
-    /* Executive Dark-Indigo / Slate Ambient Backdrop */
-    .ambient-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: -2;
-      background:
-        radial-gradient(circle at 86% 10%, rgba(79, 70, 229, 0.22), transparent 38%),
-        radial-gradient(circle at 12% 16%, rgba(16, 185, 129, 0.14), transparent 40%),
-        radial-gradient(circle at 52% 92%, rgba(245, 158, 11, 0.11), transparent 44%),
-        linear-gradient(180deg, #050811 0%, #0b1120 55%, #060913 100%);
+    .card-box {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 20px;
+      box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.08);
     }
 
-    .ambient-grid {
-      position: fixed;
-      inset: 0;
-      z-index: -1;
-      background-image:
-        linear-gradient(to right, rgba(148, 163, 184, 0.04) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
-      background-size: 42px 42px;
-      mask-image: radial-gradient(ellipse at center, black 50%, transparent 92%);
-      -webkit-mask-image: radial-gradient(ellipse at center, black 50%, transparent 92%);
+    .soft-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
     }
 
-    .glass-card {
-      background: var(--glass-surface);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border: 1px solid var(--glass-border);
-      border-radius: 1.35rem;
-      box-shadow: 0 22px 50px -15px rgba(0, 0, 0, 0.6);
+    .clean-input {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      color: #0f172a;
+      border-radius: 12px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
-    .glass-sub {
-      background: var(--glass-sub);
-      border: 1px solid var(--glass-border);
-      border-radius: 1rem;
-    }
-
-    .studio-input {
-      background: rgba(7, 11, 22, 0.86);
-      border: 1px solid rgba(148, 163, 184, 0.2);
-      color: #f8fafc;
-      border-radius: 0.85rem;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
-    }
-
-    .studio-input:focus {
+    .clean-input:focus {
       outline: none;
-      border-color: #818cf8;
-      box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.18);
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
     }
 
-    .studio-input::placeholder {
-      color: #64748b;
-    }
-
-    /* Excel Interactive Grid */
-    .excel-scroll {
+    /* Excel Grid Styling */
+    .excel-table-wrap {
       overflow-x: auto;
-      border-radius: 1rem;
-      border: 1px solid rgba(148, 163, 184, 0.18);
-      background: rgba(6, 10, 20, 0.92);
+      border: 1.5px solid #cbd5e1;
+      border-radius: 14px;
+      background: #ffffff;
     }
 
-    .excel-grid {
+    .excel-table {
       width: 100%;
       border-collapse: collapse;
-      min-width: 640px;
+      min-width: 520px;
     }
 
-    .excel-grid th,
-    .excel-grid td {
-      border: 1px solid rgba(148, 163, 184, 0.16);
+    .excel-table th,
+    .excel-table td {
+      border: 1px solid #cbd5e1;
       padding: 0;
-      vertical-align: middle;
     }
 
-    .excel-cell-box {
-      position: relative;
-      display: flex;
-      align-items: center;
-      min-height: 44px;
-    }
-
-    .excel-cell-input {
+    .excel-input {
       width: 100%;
-      background: transparent;
-      color: #f8fafc;
+      padding: 9px 10px;
       border: none;
-      padding: 9px 11px;
+      background: transparent;
       font-family: "Cairo", sans-serif;
-      font-size: 13.5px;
+      font-size: 14px;
+      color: #0f172a;
       outline: none;
     }
 
-    .excel-cell-input:focus {
-      background: rgba(16, 185, 129, 0.12);
-      box-shadow: inset 0 0 0 1.5px #10b981;
-    }
-
-    .excel-formula-preview {
-      position: absolute;
-      left: 8px;
-      top: 50%;
-      transform: translateY(-50%);
-      pointer-events: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      background: rgba(16, 185, 129, 0.18);
-      border: 1px solid rgba(16, 185, 129, 0.4);
-      color: #6ee7b7;
-      font-size: 11.5px;
-      font-weight: 800;
-      padding: 2px 7px;
-      border-radius: 7px;
+    .excel-input:focus {
+      background: #ecfdf5;
+      box-shadow: inset 0 0 0 2px #10b981;
     }
 
     /* Word A4 Paper Simulation */
-    .a4-paper {
+    .a4-sheet {
       background: #ffffff;
-      color: #0f172a;
+      border: 1px solid #cbd5e1;
       border-radius: 14px;
-      padding: 28px 26px;
-      min-height: 480px;
-      box-shadow: 0 24px 55px rgba(0, 0, 0, 0.55);
-      transition: all 0.2s ease;
+      padding: 28px 24px;
+      min-height: 460px;
+      box-shadow: 0 14px 34px -10px rgba(15, 23, 42, 0.14);
     }
 
     /* PowerPoint 16:9 Stage */
-    .ppt-16-9 {
+    .ppt-stage {
       aspect-ratio: 16 / 9;
       border-radius: 16px;
       padding: 22px 26px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      box-shadow: 0 24px 55px rgba(0, 0, 0, 0.6);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      position: relative;
+      box-shadow: 0 16px 36px -10px rgba(15, 23, 42, 0.25);
       overflow: hidden;
-      transition: all 0.25s ease;
-    }
-
-    ::-webkit-scrollbar {
-      width: 7px;
-      height: 7px;
-    }
-    ::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: rgba(148, 163, 184, 0.28);
-      border-radius: 999px;
+      position: relative;
     }
   </style>
 </head>
 <body>
-  <div class="ambient-backdrop" aria-hidden="true"></div>
-  <div class="ambient-grid" aria-hidden="true"></div>
-
   <!-- =====================================================================
-       TOP HEADER & PRIMARY NAVIGATION
+       TOP HEADER & 3 BIG TABS
        ===================================================================== -->
-  <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-xl">
-    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
-      <!-- Brand -->
-      <div class="flex items-center gap-3.5">
-        <div
-          class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 via-emerald-500 to-amber-500 text-xl font-black text-white shadow-lg shadow-indigo-950/60"
-          aria-hidden="true"
-        >
-          ❖
+  <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <!-- App Title -->
+      <div class="flex items-center gap-3">
+        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-slate-900 text-xl font-black text-white shadow">
+          ✦
         </div>
         <div>
-          <div class="flex flex-wrap items-center gap-2">
-            <h1 class="text-lg font-black tracking-tight text-white sm:text-xl">
-              استوديو <span class="text-indigo-400">الأوفيس</span> الذكي
-            </h1>
-            <span class="rounded-full border border-indigo-400/30 bg-indigo-500/15 px-2.5 py-0.5 text-[11px] font-bold text-indigo-300">
-              Excel • Word • PowerPoint
-            </span>
-          </div>
-          <p class="text-xs text-slate-400">
-            معادلات إكسل حقيقية، تضمين صور، ومعاينة فورية مع حفظ تلقائي في المتصفح
-          </p>
+          <h1 class="text-lg font-black text-slate-900 sm:text-xl">استوديو الأوفيس السهل</h1>
+          <p class="text-xs font-semibold text-slate-500">حدد الحجم • اكتب بياناتك • شاهد المعاينة وحمّل الملف فورًا</p>
         </div>
       </div>
 
-      <!-- Main Tabs -->
-      <nav
-        aria-label="أدوات الأوفيس"
-        class="grid w-full grid-cols-3 gap-1.5 rounded-2xl border border-slate-800 bg-slate-900/90 p-1.5 sm:w-auto sm:min-w-[430px]"
-      >
+      <!-- 3 Big Obvious Tabs -->
+      <nav aria-label="اختيار نوع الملف" class="grid w-full grid-cols-3 gap-2 sm:w-auto sm:min-w-[490px]">
         <button
           type="button"
-          data-main-tab="excel"
-          class="main-tab-btn flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-extrabold transition sm:text-sm"
+          data-tab="excel"
+          class="main-tab flex items-center justify-center gap-1.5 rounded-2xl border-2 px-3 py-2.5 text-xs font-black transition sm:text-sm"
         >
-          <span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>
-          <span>صانع الإكسل (.xlsx)</span>
+          <span>📊</span>
+          <span>إنشاء ملف إكسل (.xlsx)</span>
         </button>
 
         <button
           type="button"
-          data-main-tab="word"
-          class="main-tab-btn flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-extrabold transition sm:text-sm"
+          data-tab="word"
+          class="main-tab flex items-center justify-center gap-1.5 rounded-2xl border-2 px-3 py-2.5 text-xs font-black transition sm:text-sm"
         >
-          <span class="h-2.5 w-2.5 rounded-full bg-blue-400"></span>
-          <span>صانع الوورد (.docx)</span>
+          <span>📄</span>
+          <span>إنشاء ملف وورد (.docx)</span>
         </button>
 
         <button
           type="button"
-          data-main-tab="ppt"
-          class="main-tab-btn flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-extrabold transition sm:text-sm"
+          data-tab="ppt"
+          class="main-tab flex items-center justify-center gap-1.5 rounded-2xl border-2 px-3 py-2.5 text-xs font-black transition sm:text-sm"
         >
-          <span class="h-2.5 w-2.5 rounded-full bg-amber-400"></span>
-          <span>البوربوينت (.pptx)</span>
+          <span>🎯</span>
+          <span>إنشاء عرض بوربوينت (.pptx)</span>
         </button>
       </nav>
 
-      <!-- Reset Button -->
+      <!-- Clear / Start Over -->
       <div class="flex items-center gap-2">
         <button
           type="button"
-          id="globalResetBtn"
-          class="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/35 bg-rose-500/10 px-3.5 py-2 text-xs font-extrabold text-rose-300 transition hover:bg-rose-500/20"
-          title="إعادة ضبط كافة البيانات إلى الوضع الافتراضي"
+          id="jumpPreviewMobileBtn"
+          class="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 text-xs font-extrabold text-slate-700 lg:hidden"
         >
-          <span>↺</span>
-          <span>مسح / إعادة ضبط</span>
+          <span>👁️</span>
+          <span>اذهب للمعاينة</span>
         </button>
-      </div>
-    </div>
 
-    <!-- One-Click Smart Templates Contextual Bar -->
-    <div class="border-t border-slate-800/60 bg-slate-900/60">
-      <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2.5 px-4 py-2.5 sm:px-6">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="text-xs font-extrabold text-indigo-300">⚡ قوالب ذكية جاهزة بنقرة واحدة:</span>
-          <div id="contextualTemplatesContainer" class="flex flex-wrap items-center gap-2"></div>
-        </div>
-        <span class="text-[11px] font-semibold text-slate-400">
-          💾 الحفظ التلقائي مفعل (localStorage)
-        </span>
+        <button
+          type="button"
+          id="resetAllBtn"
+          class="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-extrabold text-rose-700 transition hover:bg-rose-100"
+        >
+          <span>🗑️</span>
+          <span>مسح والبدء من جديد</span>
+        </button>
       </div>
     </div>
   </header>
 
   <!-- =====================================================================
-       MAIN CONTENT AREA
+       MAIN WORKSPACE
        ===================================================================== -->
-  <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
-    <!-- Toast Notification -->
+  <main class="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-6">
+    <!-- Toast Message -->
     <div
-      id="toastBox"
+      id="toastBanner"
       role="status"
       aria-live="polite"
-      class="mb-6 hidden items-center justify-between gap-3 rounded-2xl border border-slate-700/80 bg-slate-900/95 px-4 py-3 text-xs font-bold shadow-2xl sm:text-sm"
+      class="mb-4 hidden items-center justify-between gap-3 rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-xs font-extrabold text-emerald-900 shadow-sm sm:text-sm"
     >
-      <div class="flex items-center gap-2.5">
-        <span id="toastIndicator" class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>
-        <span id="toastText" class="text-slate-100"></span>
-      </div>
-      <button type="button" id="closeToastBtn" class="rounded-lg px-2 py-1 text-xs text-slate-400 hover:text-white">
+      <span id="toastText"></span>
+      <button type="button" id="closeToastBtn" class="rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-slate-600 shadow-sm">
         إغلاق
       </button>
     </div>
 
-    <!-- ===================================================================
-         1. EXCEL (.XLSX) BUILDER
-         =================================================================== -->
-    <section id="excelSection" aria-label="صانع ملفات الإكسل" class="space-y-6">
-      <div class="glass-card p-5 sm:p-6">
-        <!-- Section Header -->
-        <div class="mb-5 flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
-          <div>
-            <div class="flex items-center gap-2">
-              <span class="rounded-lg bg-emerald-500/15 px-2.5 py-1 text-xs font-black text-emerald-400">.XLSX</span>
-              <h2 class="text-lg font-black text-white sm:text-xl">صانع جداول الإكسل بالمعادلات والصور</h2>
-            </div>
-            <p class="mt-1 text-xs text-slate-400 sm:text-sm">
-              اكتب أي معادلة تبدأ بـ <code dir="ltr" class="rounded bg-slate-800 px-1.5 py-0.5 text-emerald-300">=</code> مثل
-              <code dir="ltr" class="text-emerald-300">=SUM(B2:B5)</code> أو
-              <code dir="ltr" class="text-emerald-300">=C2*D2</code> أو
-              <code dir="ltr" class="text-emerald-300">=AVERAGE(E2:E5)</code> وسيتم حسابها وتصديرها كمعادلة إكسل أصلية.
-            </p>
+    <!-- Clear 3-Step Visual Guide Bar -->
+    <div class="card-box mb-6 p-3.5 sm:p-4">
+      <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+        <div class="flex items-center gap-3 rounded-xl bg-slate-50 px-3.5 py-2.5 border border-slate-200/80">
+          <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xs font-black text-white">1</span>
+          <div class="text-xs sm:text-sm">
+            <strong class="font-black text-slate-900">الخطوة 1:</strong>
+            <span class="font-semibold text-slate-600">حدد الحجم أو اختر قالبًا جاهزًا</span>
           </div>
+        </div>
 
+        <div class="flex items-center gap-3 rounded-xl bg-slate-50 px-3.5 py-2.5 border border-slate-200/80">
+          <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xs font-black text-white">2</span>
+          <div class="text-xs sm:text-sm">
+            <strong class="font-black text-slate-900">الخطوة 2:</strong>
+            <span class="font-semibold text-slate-600">اكتب البيانات (وأضف صور أو معادلات)</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3 rounded-xl bg-slate-50 px-3.5 py-2.5 border border-slate-200/80">
+          <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-black text-white">3</span>
+          <div class="text-xs sm:text-sm">
+            <strong class="font-black text-slate-900">الخطوة 3:</strong>
+            <span class="font-semibold text-slate-600">شاهد المعاينة الحية واضغط تنزيل الملف</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================
+         TAB 1: EXCEL (.XLSX)
+         =================================================================== -->
+    <section id="section-excel" class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- RIGHT PANEL: EDITOR -->
+      <div class="card-box space-y-5 p-5 sm:p-6 lg:col-span-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+          <h2 class="text-lg font-black text-slate-900">📊 منطقة إدخال بيانات الإكسل</h2>
           <button
             type="button"
-            id="exportExcelBtn"
-            class="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-l from-emerald-600 to-teal-600 px-5 py-3 text-xs font-black text-white shadow-lg shadow-emerald-950/60 transition hover:brightness-110 sm:text-sm"
+            id="excelExportTopBtn"
+            class="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-black text-white shadow transition hover:bg-emerald-700 sm:text-sm"
           >
-            <span>⬇</span>
-            <span>تصدير وتحميل ملف Excel (.xlsx)</span>
+            ⬇️ تنزيل ملف الإكسل (.xlsx) الآن
           </button>
         </div>
 
-        <!-- Settings & Controls Grid -->
-        <div class="mb-5 grid grid-cols-1 gap-4 lg:grid-cols-12">
-          <!-- File & Sheet Name -->
-          <div class="glass-sub space-y-3 p-4 lg:col-span-4">
-            <div class="text-xs font-extrabold text-emerald-300">1. إعدادات الملف والورقة</div>
-            <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <div>
-                <label for="excelFileName" class="mb-1 block text-xs text-slate-400">اسم الملف</label>
-                <input type="text" id="excelFileName" class="studio-input w-full px-3 py-2 text-sm font-bold" />
-              </div>
-              <div>
-                <label for="excelSheetName" class="mb-1 block text-xs text-slate-400">اسم الورقة</label>
-                <input type="text" id="excelSheetName" class="studio-input w-full px-3 py-2 text-sm font-bold" />
-              </div>
-            </div>
-            <div class="flex flex-wrap items-center gap-4 pt-1 text-xs font-bold text-slate-200">
-              <label class="flex cursor-pointer items-center gap-2">
-                <input type="checkbox" id="excelRtlToggle" class="h-4 w-4 rounded accent-emerald-500" />
-                <span>اتجاه الورقة RTL</span>
-              </label>
-              <label class="flex cursor-pointer items-center gap-2">
-                <input type="checkbox" id="excelAutoSumToggle" class="h-4 w-4 rounded accent-emerald-500" />
-                <span>صف المجموع التلقائي</span>
-              </label>
-            </div>
-          </div>
-
-          <!-- Dynamic Rows / Columns -->
-          <div class="glass-sub space-y-3 p-4 lg:col-span-4">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-extrabold text-emerald-300">2. التحكم في الصفوف والأعمدة</span>
-              <span id="excelDimensionsBadge" class="text-[11px] font-bold text-slate-400"></span>
-            </div>
-            <div class="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                id="excelAddRowBtn"
-                class="rounded-xl border border-emerald-500/35 bg-emerald-500/15 py-2 text-xs font-extrabold text-emerald-300 hover:bg-emerald-500/25"
-              >
-                + إضافة صف
-              </button>
-              <button
-                type="button"
-                id="excelRemoveRowBtn"
-                class="rounded-xl border border-slate-700 bg-slate-800/80 py-2 text-xs font-bold text-slate-300 hover:border-rose-500/40"
-              >
-                - حذف صف
-              </button>
-              <button
-                type="button"
-                id="excelAddColBtn"
-                class="rounded-xl border border-sky-500/35 bg-sky-500/15 py-2 text-xs font-extrabold text-sky-300 hover:bg-sky-500/25"
-              >
-                + إضافة عمود
-              </button>
-              <button
-                type="button"
-                id="excelRemoveColBtn"
-                class="rounded-xl border border-slate-700 bg-slate-800/80 py-2 text-xs font-bold text-slate-300 hover:border-rose-500/40"
-              >
-                - حذف عمود
-              </button>
-            </div>
-          </div>
-
-          <!-- Quick Formula Helper -->
-          <div class="glass-sub flex flex-col justify-between space-y-2.5 p-4 lg:col-span-4">
-            <div class="text-xs font-extrabold text-emerald-300">3. إدراج معادلة سريعة في الخلية المحددة</div>
-            <p class="text-[11px] text-slate-400">
-              الخلية النشطة: <strong id="activeExcelCellCoord" class="text-emerald-300">E2</strong> — اضغط لإدراج صيغة جاهزة:
-            </p>
+        <!-- Step 1: Row & Column Count Box + Ready Templates -->
+        <div class="soft-box space-y-4 p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-sm font-black text-slate-800">1️⃣ حدد عدد الصفوف والأعمدة:</span>
             <div class="flex flex-wrap gap-1.5">
-              <button type="button" data-insert-formula="=SUM(B2:B5)" class="formula-snippet-btn rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-bold text-emerald-300 hover:border-emerald-400">
-                =SUM
+              <button type="button" data-excel-tpl="blank" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-extrabold text-slate-700 hover:bg-slate-100">
+                جدول فاضي جديد
               </button>
-              <button type="button" data-insert-formula="=AVERAGE(B2:B5)" class="formula-snippet-btn rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-bold text-sky-300 hover:border-sky-400">
-                =AVERAGE
+              <button type="button" data-excel-tpl="invoice" class="rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-extrabold text-emerald-800 hover:bg-emerald-100">
+                فاتورة مبيعات بمعادلات
               </button>
-              <button type="button" data-insert-formula="=MAX(B2:B5)" class="formula-snippet-btn rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-bold text-amber-300 hover:border-amber-400">
-                =MAX
-              </button>
-              <button type="button" data-insert-formula="=MIN(B2:B5)" class="formula-snippet-btn rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-bold text-indigo-300 hover:border-indigo-400">
-                =MIN
-              </button>
-              <button type="button" data-insert-formula="=C2*D2" class="formula-snippet-btn rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-bold text-teal-300 hover:border-teal-400">
-                =C2*D2
+              <button type="button" data-excel-tpl="budget" class="rounded-lg border border-blue-300 bg-blue-50 px-2.5 py-1 text-xs font-extrabold text-blue-800 hover:bg-blue-100">
+                ميزانية مصروفات
               </button>
             </div>
           </div>
-        </div>
 
-        <!-- Interactive Spreadsheet Grid -->
-        <div class="excel-scroll mb-6">
-          <table class="excel-grid" id="excelTable">
-            <thead id="excelTableHead"></thead>
-            <tbody id="excelTableBody"></tbody>
-            <tfoot id="excelTableFoot"></tfoot>
-          </table>
-        </div>
-
-        <!-- Excel Image Upload & Embedding Panel -->
-        <div class="glass-sub p-4 sm:p-5">
-          <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 class="text-sm font-extrabold text-emerald-300">🖼️ تضمين صور داخل ملف الإكسل (شعار، صورة منتج، إيصال)</h3>
-              <p class="text-xs text-slate-400">تُضاف الصور المرفوعة مباشرة داخل ورقة العمل عند التصدير بصيغة .xlsx</p>
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-12 sm:items-end">
+            <!-- Rows Counter -->
+            <div class="sm:col-span-4">
+              <label for="excelRowsInput" class="mb-1 block text-xs font-extrabold text-slate-700">عدد الصفوف</label>
+              <div class="flex items-center overflow-hidden rounded-xl border-2 border-slate-300 bg-white">
+                <button type="button" id="excelRowsMinus" class="h-10 w-10 text-lg font-black text-slate-700 hover:bg-slate-100" aria-label="تقليل الصفوف">-</button>
+                <input type="number" id="excelRowsInput" min="1" max="50" value="5" class="h-10 w-full text-center text-base font-black text-slate-900 outline-none" />
+                <button type="button" id="excelRowsPlus" class="h-10 w-10 text-lg font-black text-slate-700 hover:bg-slate-100" aria-label="زيادة الصفوف">+</button>
+              </div>
             </div>
-            <label
-              class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-2 text-xs font-extrabold text-emerald-300 transition hover:bg-emerald-500/25"
-            >
-              <span>+ رفع صورة للإكسل</span>
-              <input type="file" id="excelImageUploadInput" accept="image/png,image/jpeg,image/webp" multiple class="hidden" />
+
+            <!-- Cols Counter -->
+            <div class="sm:col-span-4">
+              <label for="excelColsInput" class="mb-1 block text-xs font-extrabold text-slate-700">عدد الأعمدة</label>
+              <div class="flex items-center overflow-hidden rounded-xl border-2 border-slate-300 bg-white">
+                <button type="button" id="excelColsMinus" class="h-10 w-10 text-lg font-black text-slate-700 hover:bg-slate-100" aria-label="تقليل الأعمدة">-</button>
+                <input type="number" id="excelColsInput" min="1" max="15" value="4" class="h-10 w-full text-center text-base font-black text-slate-900 outline-none" />
+                <button type="button" id="excelColsPlus" class="h-10 w-10 text-lg font-black text-slate-700 hover:bg-slate-100" aria-label="زيادة الأعمدة">+</button>
+              </div>
+            </div>
+
+            <!-- Apply Size Button -->
+            <div class="sm:col-span-4">
+              <button
+                type="button"
+                id="excelApplySizeBtn"
+                class="h-10 w-full rounded-xl bg-slate-900 px-4 text-xs font-black text-white shadow transition hover:bg-slate-800 sm:text-sm"
+              >
+                ✓ تطبيق الحجم
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-3">
+            <div class="flex items-center gap-2">
+              <label for="excelFileNameInput" class="text-xs font-extrabold text-slate-700">اسم الملف:</label>
+              <input type="text" id="excelFileNameInput" class="clean-input px-3 py-1.5 text-xs font-bold" />
+            </div>
+
+            <label class="flex cursor-pointer items-center gap-2 text-xs font-extrabold text-emerald-800">
+              <input type="checkbox" id="excelAutoSumCheckbox" class="h-4 w-4 rounded accent-emerald-600" />
+              <span>إضافة صف المجموع التلقائي في الأسفل</span>
             </label>
           </div>
+        </div>
 
-          <div id="excelImagesList" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
+        <!-- Step 2: Data Grid & Formulas -->
+        <div class="space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-sm font-black text-slate-800">2️⃣ اكتب العناوين والبيانات أو المعادلات:</span>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[11px] font-bold text-slate-500">إدراج معادلة في <strong id="excelActiveCellLabel" class="text-emerald-700">D2</strong>:</span>
+              <button type="button" data-formula-chip="=SUM(C2:C5)" class="rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-1 text-xs font-black text-emerald-800 hover:bg-emerald-100">
+                =SUM(...)
+              </button>
+              <button type="button" data-formula-chip="=B2*C2" class="rounded-lg border border-blue-300 bg-blue-50 px-2 py-1 text-xs font-black text-blue-800 hover:bg-blue-100">
+                =B2*C2
+              </button>
+              <button type="button" data-formula-chip="=AVERAGE(C2:C5)" class="rounded-lg border border-amber-300 bg-amber-50 px-2 py-1 text-xs font-black text-amber-800 hover:bg-amber-100">
+                =AVERAGE(...)
+              </button>
+            </div>
+          </div>
+
+          <div class="excel-table-wrap">
+            <table class="excel-table" id="excelEditorTable">
+              <thead id="excelEditorHead"></thead>
+              <tbody id="excelEditorBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Simple Image Attachment -->
+        <div class="soft-box flex flex-wrap items-center justify-between gap-3 p-3.5">
+          <div class="flex items-center gap-3">
+            <label class="cursor-pointer rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-extrabold text-slate-800 shadow-sm hover:bg-slate-50">
+              <span>🖼️ إضافة صورة داخل الإكسل</span>
+              <input type="file" id="excelImageInput" accept="image/png,image/jpeg,image/webp" class="hidden" />
+            </label>
+            <span id="excelImageNameText" class="text-xs font-semibold text-slate-500">لا توجد صورة مرفقة</span>
+          </div>
+          <button
+            type="button"
+            id="excelRemoveImageBtn"
+            class="hidden rounded-lg bg-rose-100 px-3 py-1.5 text-xs font-extrabold text-rose-700 hover:bg-rose-200"
+          >
+            حذف الصورة
+          </button>
+        </div>
+
+        <!-- Bottom Prominent Export Button -->
+        <button
+          type="button"
+          id="excelExportBottomBtn"
+          class="w-full rounded-2xl bg-emerald-600 py-3.5 text-sm font-black text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700 sm:text-base"
+        >
+          ⬇️ تنزيل ملف الإكسل (.xlsx) الآن
+        </button>
+      </div>
+
+      <!-- LEFT PANEL: ALWAYS-VISIBLE LIVE PREVIEW -->
+      <div id="excelPreviewPanel" class="card-box flex flex-col justify-between p-5 sm:p-6 lg:col-span-6">
+        <div>
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3.5 py-1 text-xs font-black text-emerald-900">
+              <span>👁️ معاينة حية للملف النهائي</span>
+            </span>
+            <span id="excelPreviewMeta" class="text-xs font-bold text-slate-500">4 أعمدة × 5 صفوف</span>
+          </div>
+
+          <div class="mb-3 rounded-xl bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-600 border border-slate-200">
+            نتائج المعادلات المحسوبة تظهر باللون الأخضر العريض تمامًا كما ستظهر داخل برنامج Excel.
+          </div>
+
+          <!-- Formatted Spreadsheet Preview -->
+          <div id="excelLivePreviewContainer" class="overflow-x-auto rounded-xl border border-slate-300 bg-white shadow-sm"></div>
+        </div>
+
+        <div class="mt-4 rounded-xl bg-emerald-50/70 p-3 text-xs font-semibold text-emerald-900 border border-emerald-200">
+          جاهز للتنزيل بصيغة <strong>.xlsx</strong> أصلية تدعم الفتح في Microsoft Excel و Google Sheets.
         </div>
       </div>
     </section>
 
     <!-- ===================================================================
-         2. WORD (.DOCX) BUILDER
+         TAB 2: WORD (.DOCX)
          =================================================================== -->
-    <section id="wordSection" aria-label="صانع ملفات الوورد" class="hidden space-y-6">
-      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <!-- Composer Panel -->
-        <div class="glass-card p-5 sm:p-6 lg:col-span-6">
-          <div class="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+    <section id="section-word" class="hidden grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- RIGHT PANEL: WORD EDITOR -->
+      <div class="card-box space-y-5 p-5 sm:p-6 lg:col-span-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+          <h2 class="text-lg font-black text-slate-900">📄 منطقة كتابة مستند الوورد</h2>
+          <button
+            type="button"
+            id="wordExportTopBtn"
+            class="rounded-xl bg-blue-600 px-4 py-2 text-xs font-black text-white shadow transition hover:bg-blue-700 sm:text-sm"
+          >
+            ⬇️ تنزيل ملف الوورد (.docx) الآن
+          </button>
+        </div>
+
+        <!-- Step 1: Document Info & Ready Templates -->
+        <div class="soft-box space-y-3.5 p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-sm font-black text-slate-800">1️⃣ بيانات المستند أو اختر قالبًا:</span>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-word-tpl="blank" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-extrabold text-slate-700 hover:bg-slate-100">
+                مستند فاضي جديد
+              </button>
+              <button type="button" data-word-tpl="report" class="rounded-lg border border-blue-300 bg-blue-50 px-2.5 py-1 text-xs font-extrabold text-blue-800 hover:bg-blue-100">
+                تقرير عمل
+              </button>
+              <button type="button" data-word-tpl="proposal" class="rounded-lg border border-indigo-300 bg-indigo-50 px-2.5 py-1 text-xs font-extrabold text-indigo-800 hover:bg-indigo-100">
+                عرض سعر / مقترح
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <div class="flex items-center gap-2">
-                <span class="rounded-lg bg-blue-500/15 px-2.5 py-1 text-xs font-black text-blue-400">.DOCX</span>
-                <h2 class="text-lg font-black text-white">صانع مستندات الوورد</h2>
-              </div>
-              <p class="mt-1 text-xs text-slate-400">أضف عناوين، فقرات، قوائم نقاط، جداول قابلة للتعديل، وصورًا مرفقة.</p>
+              <label for="wordFileNameInput" class="mb-1 block text-xs font-extrabold text-slate-700">اسم الملف</label>
+              <input type="text" id="wordFileNameInput" class="clean-input w-full px-3 py-2 text-sm font-bold" />
+            </div>
+            <div>
+              <label for="wordDocTitleInput" class="mb-1 block text-xs font-extrabold text-slate-700">عنوان المستند الرئيسي</label>
+              <input type="text" id="wordDocTitleInput" class="clean-input w-full px-3 py-2 text-sm font-black" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 2: Add Content Toolbar -->
+        <div class="space-y-3">
+          <span class="block text-sm font-black text-slate-800">2️⃣ إضافة عنصر للمستند:</span>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-word-add="heading" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-extrabold text-slate-800 shadow-sm hover:bg-slate-50">
+              + عنوان فرعي
+            </button>
+            <button type="button" data-word-add="paragraph" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-extrabold text-slate-800 shadow-sm hover:bg-slate-50">
+              + فقرة نصية
+            </button>
+            <button type="button" data-word-add="bullets" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-extrabold text-slate-800 shadow-sm hover:bg-slate-50">
+              + قائمة نقاط
+            </button>
+            <button type="button" data-word-add="table" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-extrabold text-slate-800 shadow-sm hover:bg-slate-50">
+              + جدول بيانات
+            </button>
+            <label class="cursor-pointer rounded-xl border border-blue-300 bg-blue-50 px-3 py-2 text-xs font-extrabold text-blue-800 shadow-sm hover:bg-blue-100">
+              <span>+ صورة من جهازك</span>
+              <input type="file" id="wordAddImageFileInput" accept="image/png,image/jpeg,image/webp" class="hidden" />
+            </label>
+          </div>
+
+          <!-- Blocks Editor -->
+          <div id="wordBlocksList" class="max-h-[470px] space-y-3 overflow-y-auto pl-1"></div>
+        </div>
+
+        <!-- Bottom Export Button -->
+        <button
+          type="button"
+          id="wordExportBottomBtn"
+          class="w-full rounded-2xl bg-blue-600 py-3.5 text-sm font-black text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-700 sm:text-base"
+        >
+          ⬇️ تنزيل ملف الوورد (.docx) الآن
+        </button>
+      </div>
+
+      <!-- LEFT PANEL: LIVE A4 PREVIEW -->
+      <div id="wordPreviewPanel" class="card-box flex flex-col justify-between p-5 sm:p-6 lg:col-span-6">
+        <div>
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-3.5 py-1 text-xs font-black text-blue-900">
+              <span>👁️ معاينة حية للملف النهائي (صفحة A4)</span>
+            </span>
+            <span class="text-xs font-bold text-slate-500">تحديث تلقائي مع كل حرف</span>
+          </div>
+
+          <div id="wordLiveA4Preview" class="a4-sheet" dir="rtl"></div>
+        </div>
+
+        <div class="mt-4 rounded-xl bg-blue-50/70 p-3 text-xs font-semibold text-blue-900 border border-blue-200">
+          يتم تصدير المستند بصيغة <strong>.docx</strong> متوافقة مع Microsoft Word مع الحفاظ على اتجاه الكتابة العربي RTL والصور والجداول.
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         TAB 3: POWERPOINT (.PPTX)
+         =================================================================== -->
+    <section id="section-ppt" class="hidden grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- RIGHT PANEL: SLIDE EDITOR -->
+      <div class="card-box space-y-5 p-5 sm:p-6 lg:col-span-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+          <h2 class="text-lg font-black text-slate-900">🎯 منطقة إعداد شرائح البوربوينت</h2>
+          <button
+            type="button"
+            id="pptExportTopBtn"
+            class="rounded-xl bg-amber-600 px-4 py-2 text-xs font-black text-white shadow transition hover:bg-amber-700 sm:text-sm"
+          >
+            ⬇️ تنزيل عرض البوربوينت (.pptx) الآن
+          </button>
+        </div>
+
+        <!-- Step 1: File Name, Color Swatches & Ready Templates -->
+        <div class="soft-box space-y-3.5 p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-sm font-black text-slate-800">1️⃣ إعدادات العرض أو اختر قالبًا:</span>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-ppt-tpl="blank" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-extrabold text-slate-700 hover:bg-slate-100">
+                عرض فاضي جديد
+              </button>
+              <button type="button" data-ppt-tpl="project" class="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-extrabold text-amber-900 hover:bg-amber-100">
+                عرض مشروع
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-center">
+            <div>
+              <label for="pptFileNameInput" class="mb-1 block text-xs font-extrabold text-slate-700">اسم الملف</label>
+              <input type="text" id="pptFileNameInput" class="clean-input w-full px-3 py-2 text-sm font-bold" />
             </div>
 
+            <div>
+              <span class="mb-1.5 block text-xs font-extrabold text-slate-700">اختيار لون التصميم:</span>
+              <div class="flex flex-wrap items-center gap-2" id="pptThemeSwatches"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 2: Slide Controls & Active Slide Inputs -->
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-sm font-black text-slate-800">2️⃣ إدارة الشرائح والمحتوى:</span>
             <button
               type="button"
-              id="exportWordBtn"
-              class="inline-flex items-center gap-2 rounded
+              id="pptAddSlideBtn"
+              class="rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-black text-slate-950 shadow-sm transition hover:bg-amber-400"
+            >
+              + إضافة شريحة جديدة
+            </button>
+          </div>
+
+          <!-- Slide Selector Tabs -->
+          <div id="pptSlideTabsRow" class="flex flex-wrap items-center gap-1.5"></div>
+
+          <!-- Active Slide Form -->
+          <div class="soft-box space-y-3 p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span id="pptEditingSlideTitle" class="text-xs font-black text-amber-800">تعديل شريحة 1</span>
+              <div class="flex items-center gap-1.5">
+                <button type="button" id="pptMovePrevBtn" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-100" title="تقديم الشريحة">
+                  →
+                </button>
+                <button type="button" id="pptMoveNextBtn" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-100" title="تأخير الشريحة">
+                  ←
+                </button>
+                <button type="button" id="pptDeleteSlideBtn" class="rounded-lg bg-rose-100 px-2.5 py-1 text-xs font-extrabold text-rose-700 hover:bg-rose-200">
+                  حذف الشريحة
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label for="pptSlideTitleInput" class="mb-1 block text-xs font-extrabold text-slate-700">عنوان الشريحة</label>
+              <input type="text" id="pptSlideTitleInput" class="clean-input w-full px-3 py-2 text-sm font-bold" />
+            </div>
+
+            <div>
+              <label for="pptSlideBulletsInput" class="mb-1 block text-xs font-extrabold text-slate-700">
+                محتوى الشريحة (كل سطر يظهر كنقطة)
+              </label>
+              <textarea id="pptSlideBulletsInput" rows="4" class="clean-input w-full resize-y p-3 text-sm leading-relaxed"></textarea>
+            </div>
+
+            <!-- Slide Image Upload & Position -->
+            <div class="rounded-xl border border-slate-200 bg-white p-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="cursor-pointer rounded-xl border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-extrabold text-slate-800 hover:bg-slate-100">
+                  <span>🖼️ إضافة صورة للشريحة</span>
+                  <input type="file" id="pptSlideImageInput" accept="image/png,image/jpeg,image/webp" class="hidden" />
+                </label>
+
+                <div class="flex items-center gap-2">
+                  <label for="pptImagePosSelect" class="text-xs font-bold text-slate-600">موضع الصورة:</label>
+                  <select id="pptImagePosSelect" class="clean-input px-2.5 py-1 text-xs font-bold">
+                    <option value="right">يمين النص</option>
+                    <option value="left">يسار النص</option>
+                    <option value="bottom">أسفل النص</option>
+                  </select>
+                  <button
+                    type="button"
+                    id="pptRemoveImageBtn"
+                    class="hidden rounded-lg bg-rose-100 px-2.5 py-1 text-xs font-extrabold text-rose-700"
+                  >
+                    حذف
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Export Button -->
+        <button
+          type="button"
+          id="pptExportBottomBtn"
+          class="w-full rounded-2xl bg-amber-600 py-3.5 text-sm font-black text-white shadow-lg shadow-amber-600/20 transition hover:bg-amber-700 sm:text-base"
+        >
+          ⬇️ تنزيل عرض البوربوينت (.pptx) الآن
+        </button>
+      </div>
+
+      <!-- LEFT PANEL: LIVE 16:9 SLIDE PREVIEW -->
+      <div id="pptPreviewPanel" class="card-box flex flex-col justify-between p-5 sm:p-6 lg:col-span-6">
+        <div>
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3.5 py-1 text-xs font-black text-amber-900">
+              <span>👁️ معاينة حية للملف النهائي (شريحة 16:9)</span>
+            </span>
+            <span id="pptPreviewCountBadge" class="text-xs font-bold text-slate-500">شريحة 1 من 3</span>
+          </div>
+
+          <!-- 16:9 Stage -->
+          <div id="pptLiveStage" class="ppt-stage" dir="rtl"></div>
+
+          <!-- Prev / Next Navigation directly under preview -->
+          <div class="mt-4 flex items-center justify-between gap-3">
+            <button
+              type="button"
+              id="pptPreviewPrevBtn"
+              class="flex-1 rounded-xl border border-slate-300 bg-white py-2.5 text-xs font-extrabold text-slate-800 shadow-sm hover:bg-slate-50 sm:text-sm"
+            >
+              &lt; الشريحة السابقة
+            </button>
+            <button
+              type="button"
+              id="pptPreviewNextBtn"
+              class="flex-1 rounded-xl border border-slate-300 bg-white py-2.5 text-xs font-extrabold text-slate-800 shadow-sm hover:bg-slate-50 sm:text-sm"
+            >
+              الشريحة التالية &gt;
+            </button>
+          </div>
+        </div>
+
+        <div class="mt-4 rounded-xl bg-amber-50/70 p-3 text-xs font-semibold text-amber-950 border border-amber-200">
+          سيتم تصدير جميع الشرائح باللون المختار والصور المرفقة في ملف <strong>.pptx</strong> جاهز للعرض.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="mt-8 border-t border-slate-300/70 py-5 text-center text-xs font-semibold text-slate-500">
+    استوديو الأوفيس السهل — أداة مجانية تعمل مباشرة في المتصفح ومهيأة للنشر على GitHub Pages
+  </footer>
+
+  <!-- =====================================================================
+       APPLICATION JAVASCRIPT
+       ===================================================================== -->
+  <script>
+    (function () {
+      "use strict";
+
+      const STORAGE_KEY = "easy_office_studio_v3";
+
+      /* -------------------------------------------------------------------
+         1. Templates & Themes
+         ------------------------------------------------------------------- */
+      const PPT_THEMES = [
+        {
+          id: "navy",
+          name: "أزرق تنفيذي",
+          swatch: "#1e3a8a",
+          bgHex: "0F172A",
+          accentHex: "38BDF8",
+          titleHex: "FFFFFF",
+          textHex: "E2E8F0",
+          cssBg: "linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%)",
+          cssAccent: "#38bdf8",
+          cssTitle: "#ffffff",
+          cssText: "#e2e8f0"
+        },
+        {
+          id: "emerald",
+          name: "أخضر زمردي",
+          swatch: "#065f46",
+          bgHex: "064E3B",
+          accentHex: "34D399",
+          titleHex: "FFFFFF",
+          textHex: "ECFDF5",
+          cssBg: "linear-gradient(135deg, #022c22 0%, #065f46 100%)",
+          cssAccent: "#34d399",
+          cssTitle: "#ffffff",
+          cssText: "#ecfdf5"
+        },
+        {
+          id: "indigo",
+          name: "بنفسجي ملكي",
+          swatch: "#4338ca",
+          bgHex: "1E1B4B",
+          accentHex: "A78BFA",
+          titleHex: "FFFFFF",
+          textHex: "EDE9FE",
+          cssBg: "linear-gradient(135deg, #1e1b4b 0%, #4338ca 100%)",
+          cssAccent: "#a78bfa",
+          cssTitle: "#ffffff",
+          cssText: "#ede9fe"
+        },
+        {
+          id: "amber",
+          name: "ذهبي دافئ",
+          swatch: "#92400e",
+          bgHex: "292524",
+          accentHex: "FBBF24",
+          titleHex: "FFFBEB",
+          textHex: "FEF3C7",
+          cssBg: "linear-gradient(135deg, #1c1917 0%, #78350f 100%)",
+          cssAccent: "#fbbf24",
+          cssTitle: "#fffbeb",
+          cssText: "#fef3c7"
+        }
+      ];
+
+      function createDefaultExcel(tpl = "invoice") {
+        if (tpl === "blank") {
+          return {
+            fileName: "جدول-جديد",
+            autoSum: false,
+            headers: ["العمود A", "العمود B", "العمود C", "العمود D"],
+            rows: [
+              ["", "", "", ""],
+              ["", "", "", ""],
+              ["", "", "", ""],
+              ["", "", "", ""],
+              ["", "", "", ""]
+            ],
+            image: null
+          };
+        }
+        if (tpl === "budget") {
+          return {
+            fileName: "ميزانية-مصروفات",
+            autoSum: false,
+            headers: ["البند", "المبلغ المخصص", "المصروف الفعلي", "المتبقي"],
+            rows: [
+              ["الإيجار والفواتير", "3000", "2850", "=B2-C2"],
+              ["المشتريات والتموين", "2000", "1750", "=B3-C3"],
+              ["المواصلات", "800", "650", "=B4-C4"],
+              ["الإجمالي", "=SUM(B2:B4)", "=SUM(C2:C4)", "=SUM(D2:D4)"],
+              ["المتوسط", "=AVERAGE(B2:B4)", "=AVERAGE(C2:C4)", "=AVERAGE(D2:D4)"]
+            ],
+            image: null
+          };
+        }
+        // Default: Sales Invoice with formulas
+        return {
+          fileName: "فاتورة-مبيعات",
+          autoSum: false,
+          headers: ["اسم الصنف", "الكمية", "سعر الوحدة", "الإجمالي"],
+          rows: [
+            ["تصميم موقع إلكتروني", "1", "4500", "=B2*C2"],
+            ["باقة استضافة سنوية", "2", "600", "=B3*C3"],
+            ["دعم فني وتدريب", "3", "250", "=B4*C4"],
+            ["المجموع الفرعي", "", "", "=SUM(D2:D4)"],
+            ["الإجمالي بعد 15% ضريبة", "", "", "=D5*1.15"]
+          ],
+          image: null
+        };
+      }
+
+      function createDefaultWord(tpl = "report") {
+        if (tpl === "blank") {
+          return {
+            fileName: "مستند-جديد",
+            docTitle: "عنوان المستند الرئيسي",
+            blocks: [
+              { type: "heading", text: "عنوان فرعي" },
+              { type: "paragraph", text: "اكتب هنا محتوى المستند بوضوح..." }
+            ]
+          };
+        }
+        if (tpl === "proposal") {
+          return {
+            fileName: "عرض-سعر-ومقترح",
+            docTitle: "عرض سعر ومقترح تنفيذ مشروع",
+            blocks: [
+              { type: "heading", text: "1. نبذة عن المشروع" },
+              {
+                type: "paragraph",
+                text: "يسرنا تقديم هذا العرض المتكامل لتنفيذ وتطوير المشروع وفق أعلى معايير الجودة والسرعة، مع ضمان الدعم الفني بعد التسليم."
+              },
+              { type: "heading", text: "2. جدول البنود والتكلفة" },
+              {
+                type: "table",
+                rows: [
+                  ["البند", "مدة التنفيذ", "التكلفة"],
+                  ["التصميم والواجهة", "4 أيام", "2,500"],
+                  ["البرمجة والتشغيل", "6 أيام", "4,000"],
+                  ["الاختبار والتسليم", "يومان", "1,000"]
+                ]
+              }
+            ]
+          };
+        }
+        return {
+          fileName: "تقرير-عمل",
+          docTitle: "تقرير الإنجاز والمتابعة الأسبوعي",
+          blocks: [
+            { type: "heading", text: "أولًا: ملخص الإنجازات" },
+            {
+              type: "paragraph",
+              text: "تم إنجاز جميع المهام المجدولة لهذا الأسبوع بنسبة التزام مرتفعة، مع تحسين سرعة الأداء وتنظيم سير العمل بين أعضاء الفريق."
+            },
+            { type: "heading", text: "ثانيًا: أبرز النقاط المنجزة" },
+            {
+              type: "bullets",
+              items: [
+                "إطلاق النسخة المحدثة واختبارها على الهاتف والحاسوب",
+                "مراجعة كافة البيانات والتأكد من دقة الحسابات",
+                "تجهيز خطة العمل للأسبوع القادم"
+              ]
+            },
+            { type: "heading", text: "ثالثًا: جدول المتابعة" },
+            {
+              type: "table",
+              rows: [
+                ["المهمة", "المسؤول", "الحالة"],
+                ["مراجعة التصميم", "فريق الواجهات", "مكتمل"],
+                ["تجهيز التقارير", "إدارة العمليات", "مكتمل"]
+              ]
+            }
+          ]
+        };
+      }
+
+      function createDefaultPpt(tpl = "project") {
+        if (tpl === "blank") {
+          return {
+            fileName: "عرض-تقديمي-جديد",
+            themeId: "navy",
+            activeSlide: 0,
+            slides: [
+              {
+                title: "عنوان العرض التقديمي",
+                bullets: ["النقطة الرئيسية الأولى", "النقطة الرئيسية الثانية"],
+                image: null,
+                imagePos: "left"
+              }
+            ]
+          };
+        }
+        return {
+          fileName: "عرض-مشروع",
+          themeId: "navy",
+          activeSlide: 0,
+          slides: [
+            {
+              title: "خطة إطلاق المشروع الجديد",
+              bullets: ["نظرة عامة على الفكرة والأهداف", "إعداد: فريق تطوير الأعمال"],
+              image: null,
+              imagePos: "left"
+            },
+            {
+              title: "أهم المميزات والحلول المقدمة",
+              bullets: [
+                "سهولة الاستخدام وسرعة الإنجاز في دقائق",
+                "دعم كامل للغة العربية وتصدير الملفات الفوري",
+                "توفير الوقت والجهد على فريق العمل"
+              ],
+              image: null,
+              imagePos: "left"
+            },
+            {
+              title: "الخطوات القادمة والجدول الزمني",
+              bullets: [
+                "الأسبوع الأول: إطلاق النسخة التجريبية",
+                "الأسبوع الثاني: جمع الملاحظات والتحسين",
+                "الأسبوع الثالث: التوسع والنشر الكامل"
+              ],
+              image: null,
+              imagePos: "bottom"
+            }
+          ]
+        };
+      }
+
+      let state = {
+        activeTab: "excel",
+        excel: createDefaultExcel("invoice"),
+        word: createDefaultWord("report"),
+        ppt: createDefaultPpt("project")
+      };
+
+      let activeExcelCell = { r: 0, c: 3 };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            if (["excel", "word", "ppt"].includes(parsed.activeTab)) state.activeTab = parsed.activeTab;
+            if (parsed.excel && Array.isArray(parsed.excel.headers) && Array.isArray(parsed.excel.rows)) {
+              state.excel = parsed.excel;
+            }
+            if (parsed.word && Array.isArray(parsed.word.blocks)) {
+              state.word = parsed.word;
+            }
+            if (parsed.ppt && Array.isArray(parsed.ppt.slides) && parsed.ppt.slides.length) {
+              state.ppt = parsed.ppt;
+            }
+          }
+        } catch (_) {
+          // Ignore malformed localStorage
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_) {
+          // Ignore storage quota issues
+        }
+      }
+
+      /* -------------------------------------------------------------------
+         2. Common Utilities (Toast, File Download, Image Reader)
+         ------------------------------------------------------------------- */
+      const toastBanner = document.getElementById("toastBanner");
+      const toastText = document.getElementById("toastText");
+      let toastTimeout = null;
+
+      function showToast(message) {
+        toastText.textContent = message;
+        toastBanner.classList.remove("hidden");
+        toastBanner.classList.add("flex");
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          toastBanner.classList.add("hidden");
+          toastBanner.classList.remove("flex");
+        }, 3800);
+      }
+
+      document.getElementById("closeToastBtn").addEventListener("click", () => {
+        toastBanner.classList.add("hidden");
+        toastBanner.classList.remove("flex");
+      });
+
+      function escapeHtml(val) {
+        return String(val ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function cleanFileName(name, fallback) {
+        return String(name || "").trim().replace(/[\\/:*?"<>|]+/g, "-") || fallback;
+      }
+
+      function triggerBlobDownload(blob, filename) {
+        if (typeof saveAs === "function") {
+          saveAs(blob, filename);
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+      }
+
+      function readImageAsDataUrl(file) {
+        return new Promise((resolve, reject) => {
+          if (!file || !file.type.startsWith("image/")) {
+            reject(new Error("NOT_IMAGE"));
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = () => {
+            const dataUrl = String(reader.result || "");
+            const img = new Image();
+            img.onload = () => {
+              resolve({
+                dataUrl,
+                ext: file.type === "image/jpeg" ? "jpeg" : "png",
+                width: img.naturalWidth || 400,
+                height: img.naturalHeight || 300,
+                name: file.name
+              });
+            };
+            img.onerror = () => reject(new Error("DECODE_ERR"));
+            img.src = dataUrl;
+          };
+          reader.onerror = () => reject(new Error("READ_ERR"));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function dataUrlToUint8Array(dataUrl) {
+        const base64 = dataUrl.split(",")[1] || "";
+        const bin = atob(base64);
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        return arr;
+      }
+
+      /* -------------------------------------------------------------------
+         3. Tab Switching & Global Reset
+         ------------------------------------------------------------------- */
+      const mainTabBtns = Array.from(document.querySelectorAll(".main-tab"));
+      const sections = {
+        excel: document.getElementById("section-excel"),
+        word: document.getElementById("section-word"),
+        ppt: document.getElementById("section-ppt")
+      };
+
+      function switchTab(tab) {
+        state.activeTab = ["excel", "word", "ppt"].includes(tab) ? tab : "excel";
+        saveState();
+
+        mainTabBtns.forEach((btn) => {
+          const isActive = btn.dataset.tab === state.activeTab;
+          if (isActive) {
+            const activeColors =
+              tab === "excel"
+                ? "border-emerald-600 bg-emerald-50 text-emerald-900 shadow-sm"
+                : tab === "word"
+                ? "border-blue-600 bg-blue-50 text-blue-900 shadow-sm"
+                : "border-amber-600 bg-amber-50 text-amber-900 shadow-sm";
+            btn.className = `main-tab flex items-center justify-center gap-1.5 rounded-2xl border-2 px-3 py-2.5 text-xs font-black transition sm:text-sm ${activeColors}`;
+          } else {
+            btn.className =
+              "main-tab flex items-center justify-center gap-1.5 rounded-2xl border-2 border-slate-200 bg-white px-3 py-2.5 text-xs font-extrabold text-slate-600 transition hover:bg-slate-50 sm:text-sm";
+          }
+        });
+
+        Object.entries(sections).forEach(([key, el]) => {
+          el.classList.toggle("hidden", key !== state.activeTab);
+        });
+      }
+
+      mainTabBtns.forEach((btn) => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById("jumpPreviewMobileBtn").addEventListener("click", () => {
+        const target =
+          state.activeTab === "excel"
+            ? document.getElementById("excelPreviewPanel")
+            : state.activeTab === "word"
+            ? document.getElementById("wordPreviewPanel")
+            : document.getElementById("pptPreviewPanel");
+        if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+
+      document.getElementById("resetAllBtn").addEventListener("click", () => {
+        const cur = state.activeTab;
+        state = {
+          activeTab: cur,
+          excel: createDefaultExcel("invoice"),
+          word: createDefaultWord("report"),
+          ppt: createDefaultPpt("project")
+        };
+        saveState();
+        renderExcelAll();
+        renderWordAll();
+        renderPptAll();
+        showToast("تم مسح التعديلات والبدء من جديد بنجاح.");
+      });
+
+      /* -------------------------------------------------------------------
+         4. EXCEL ENGINE & UI (.XLSX)
+         ------------------------------------------------------------------- */
+      function colToLetter(idx) {
+        let s = "";
+        let n = idx;
+        while (n >= 0) {
+          s = String.fromCharCode((n % 26) + 65) + s;
+          n = Math.floor(n / 26) - 1;
+        }
+        return s;
+      }
+
+      function letterToCol(letters) {
+        let col = 0;
+        const u = letters.toUpperCase();
+        for (let i = 0; i < u.length; i++) col = col * 26 + (u.charCodeAt(i) - 64);
+        return col - 1;
+      }
+
+      function evaluateExcelCell(rIdx, cIdx, seen = new Set()) {
+        const key = `${rIdx},${cIdx}`;
+        if (seen.has(key)) return 0;
+        seen.add(key);
+
+        const row = state.excel.rows[rIdx];
+        if (!row) return 0;
+        const raw = String(row[cIdx] ?? "").trim();
+        if (!raw) return "";
+
+        if (!raw.startsWith("=")) {
+          const num = Number(raw.replace(/,/g, ""));
+          return Number.isNaN(num) ? raw : num;
+        }
+
+        let expr = raw.slice(1).trim().toUpperCase();
+
+        const getRangeNums = (ref1, ref2) => {
+          const m1 = ref1.match(/^([A-Z]+)(\d+)$/);
+          const m2 = ref2.match(/^([A-Z]+)(\d+)$/);
+          if (!m1 || !m2) return [];
+          const c1 = letterToCol(m1[1]);
+          const r1 = parseInt(m1[2], 10) - 2;
+          const c2 = letterToCol(m2[1]);
+          const r2 = parseInt(m2[2], 10) - 2;
+          const nums = [];
+          for (let r = Math.min(r1, r2); r <= Math.max(r1, r2); r++) {
+            for (let c = Math.min(c1, c2); c <= Math.max(c1, c2); c++) {
+              if (r >= 0 && r < state.excel.rows.length && c >= 0 && c < state.excel.headers.length) {
+                const v = evaluateExcelCell(r, c, new Set(seen));
+                if (typeof v === "number" && Number.isFinite(v)) nums.push(v);
+              }
+            }
+          }
+          return nums;
+        };
+
+        expr = expr.replace(
+          /\b(SUM|AVERAGE|AVG|MIN|MAX|COUNT)\s*\(\s*([A-Z]+\d+)\s*:\s*([A-Z]+\d+)\s*\)/g,
+          (_, fn, a, b) => {
+            const vals = getRangeNums(a, b);
+            if (!vals.length) return "0";
+            if (fn === "SUM") return String(vals.reduce((x, y) => x + y, 0));
+            if (fn === "AVERAGE" || fn === "AVG") return String(vals.reduce((x, y) => x + y, 0) / vals.length);
+            if (fn === "MIN") return String(Math.min(...vals));
+            if (fn === "MAX") return String(Math.max(...vals));
+            if (fn === "COUNT") return String(vals.length);
+            return "0";
+          }
+        );
+
+        expr = expr.replace(/\b([A-Z]+)(\d+)\b/g, (_, colL, rowD) => {
+          const c = letterToCol(colL);
+          const r = parseInt(rowD, 10) - 2;
+          if (r < 0 || r >= state.excel.rows.length || c < 0 || c >= state.excel.headers.length) return "0";
+          const v = evaluateExcelCell(r, c, new Set(seen));
+          return typeof v === "number" && Number.isFinite(v) ? String(v) : "0";
+        });
+
+        if (!/^[0-9+\-*/().\s]+$/.test(expr)) return "خطأ صيغة";
+        try {
+          const val = Function(`"use strict"; return (${expr});`)();
+          if (typeof val === "number" && Number.isFinite(val)) {
+            return Number.isInteger(val) ? val : Number(val.toFixed(2));
+          }
+          return "خطأ";
+        } catch (_) {
+          return "خطأ صيغة";
+        }
+      }
+
+      function computeAutoSums() {
+        return state.excel.headers.map((_, cIdx) => {
+          let sum = 0;
+          let hasNumber = false;
+          for (let r = 0; r < state.excel.rows.length; r++) {
+            const v = evaluateExcelCell(r, cIdx);
+            if (typeof v === "number" && Number.isFinite(v)) {
+              sum += v;
+              hasNumber = true;
+            }
+          }
+          return hasNumber ? (Number.isInteger(sum) ? sum : Number(sum.toFixed(2))) : null;
+        });
+      }
+
+      const excelRowsInput = document.getElementById("excelRowsInput");
+      const excelColsInput = document.getElementById("excelColsInput");
+      const excelFileNameInput = document.getElementById("excelFileNameInput");
+      const excelAutoSumCheckbox = document.getElementById("excelAutoSumCheckbox");
+      const excelActiveCellLabel = document.getElementById("excelActiveCellLabel");
+      const excelEditorHead = document.getElementById("excelEditorHead");
+      const excelEditorBody = document.getElementById("excelEditorBody");
+      const excelLivePreviewContainer = document.getElementById("excelLivePreviewContainer");
+      const excelPreviewMeta = document.getElementById("excelPreviewMeta");
+      const excelImageNameText = document.getElementById("excelImageNameText");
+      const excelRemoveImageBtn = document.getElementById("excelRemoveImageBtn");
+
+      function resizeExcelGrid(targetRows, targetCols) {
+        const rowsCount = Math.max(1, Math.min(50, Number(targetRows) || 5));
+        const colsCount = Math.max(1, Math.min(15, Number(targetCols) || 4));
+
+        // Adjust headers while preserving existing names
+        const newHeaders = [];
+        for (let c = 0; c < colsCount; c++) {
+          newHeaders.push(state.excel.headers[c] !== undefined ? state.excel.headers[c] : `العمود ${colToLetter(c)}`);
+        }
+
+        // Adjust rows while preserving existing cell values
+        const newRows = [];
+        for (let r = 0; r < rowsCount; r++) {
+          const oldRow = state.excel.rows[r] || [];
+          const rowArr = [];
+          for (let c = 0; c < colsCount; c++) {
+            rowArr.push(oldRow[c] !== undefined ? oldRow[c] : "");
+          }
+          newRows.push(rowArr);
+        }
+
+        state.excel.headers = newHeaders;
+        state.excel.rows = newRows;
+        excelRowsInput.value = rowsCount;
+        excelColsInput.value = colsCount;
+        saveState();
+        renderExcelAll();
+        showToast(`تم تطبيق الحجم: ${rowsCount} صفوف × ${colsCount} أعمدة.`);
+      }
+
+      function renderExcelPreviewOnly() {
+        const cols = state.excel.headers.length;
+        const rows = state.excel.rows.length;
+        excelPreviewMeta.textContent = `${cols} أعمدة × ${rows} صفوف`;
+
+        const autoSums = state.excel.autoSum ? computeAutoSums() : [];
+
+        const headHtml = `
+          <tr class="bg-emerald-700 text-white text-xs font-black">
+            <th class="w-10 border border-emerald-600 py-2 text-center">#</th>
+            ${state.excel.headers
+              .map(
+                (h, idx) =>
+                  `<th class="border border-emerald-600 px-3 py-2 text-center">${escapeHtml(h || colToLetter(idx))}</th>`
+              )
+              .join("")}
+          </tr>
+        `;
+
+        const bodyHtml = state.excel.rows
+          .map(
+            (row, rIdx) => `
+          <tr class="${rIdx % 2 === 0 ? "bg-white" : "bg-slate-50"} text-xs sm:text-sm">
+            <td class="border border-slate-200 bg-slate-100 py-2 text-center font-bold text-slate-500">${rIdx + 2}</td>
+            ${row
+              .map((cell, cIdx) => {
+                const rawStr = String(cell ?? "").trim();
+                const isFormula = rawStr.startsWith("=");
+                const displayVal = isFormula ? evaluateExcelCell(rIdx, cIdx) : rawStr;
+                return `
+                <td class="border border-slate-200 px-3 py-2 text-center ${
+                  isFormula ? "bg-emerald-50/70 font-black text-emerald-700" : "font-semibold text-slate-800"
+                }">
+                  ${escapeHtml(displayVal === "" ? "—" : displayVal)}
+                </td>
+              `;
+              })
+              .join("")}
+          </tr>
+        `
+          )
+          .join("");
+
+        const footHtml = state.excel.autoSum
+          ? `
+          <tr class="bg-emerald-100 text-xs font-black text-emerald-950 sm:text-sm">
+            <td class="border border-emerald-300 py-2 text-center">∑</td>
+            ${autoSums
+              .map(
+                (sum, idx) => `
+              <td class="border border-emerald-300 px-3 py-2 text-center">
+                ${sum !== null ? sum : idx === 0 ? "المجموع التلقائي" : "—"}
+              </td>
+            `
+              )
+              .join("")}
+          </tr>
+        `
+          : "";
+
+        const imgHtml =
+          state.excel.image && state.excel.image.dataUrl
+            ? `
+          <div class="border-t border-slate-200 bg-slate-50 p-3 text-center">
+            <div class="mb-1 text-[11px] font-bold text-slate-500">الصورة المرفقة داخل الورقة:</div>
+            <img src="${state.excel.image.dataUrl}" alt="صورة مرفقة" class="mx-auto max-h-36 rounded-lg border border-slate-300 object-contain" />
+          </div>
+        `
+            : "";
+
+        excelLivePreviewContainer.innerHTML = `
+          <table class="w-full border-collapse min-w-[440px]">
+            <thead>${headHtml}</thead>
+            <tbody>${bodyHtml}</tbody>
+            <tfoot>${footHtml}</tfoot>
+          </table>
+          ${imgHtml}
+        `;
+      }
+
+      function renderExcelAll() {
+        excelRowsInput.value = state.excel.rows.length;
+        excelColsInput.value = state.excel.headers.length;
+        excelFileNameInput.value = state.excel.fileName || "ملف-إكسل";
+        excelAutoSumCheckbox.checked = Boolean(state.excel.autoSum);
+
+        if (state.excel.image && state.excel.image.dataUrl) {
+          excelImageNameText.textContent = state.excel.image.name || "تم إرفاق صورة";
+          excelRemoveImageBtn.classList.remove("hidden");
+        } else {
+          excelImageNameText.textContent = "لا توجد صورة مرفقة";
+          excelRemoveImageBtn.classList.add("hidden");
+        }
+
+        // Render Editor Table
+        excelEditorHead.innerHTML = `
+          <tr class="bg-slate-100 text-[11px] font-black text-slate-500">
+            <th class="w-10 py-1 text-center">#</th>
+            ${state.excel.headers.map((_, idx) => `<th class="py-1 text-center text-emerald-700">${colToLetter(idx)}</th>`).join("")}
+          </tr>
+          <tr class="bg-emerald-50">
+            <th class="py-1.5 text-center text-xs font-black text-emerald-800">1</th>
+            ${state.excel.headers
+              .map(
+                (h, cIdx) => `
+              <th>
+                <input
+                  type="text"
+                  data-ex-head="${cIdx}"
+                  value="${escapeHtml(h)}"
+                  class="excel-input text-center font-black text-emerald-950"
+                />
+              </th>
+            `
+              )
+              .join("")}
+          </tr>
+        `;
+
+        excelEditorBody.innerHTML = state.excel.rows
+          .map(
+            (row, rIdx) => `
+          <tr>
+            <td class="bg-slate-50 text-center text-xs font-bold text-slate-500">${rIdx + 2}</td>
+            ${row
+              .map(
+                (cell, cIdx) => `
+              <td>
+                <input
+                  type="text"
+                  data-ex-r="${rIdx}"
+                  data-ex-c="${cIdx}"
+                  value="${escapeHtml(cell)}"
+                  placeholder="..."
+                  class="excel-input ${String(cell).trim().startsWith("=") ? "font-bold text-emerald-700" : ""}"
+                />
+              </td>
+            `
+              )
+              .join("")}
+          </tr>
+        `
+          )
+          .join("");
+
+        renderExcelPreviewOnly();
+      }
+
+      // Excel Size Controls
+      document.getElementById("excelRowsMinus").addEventListener("click", () => {
+        excelRowsInput.value = Math.max(1, (Number(excelRowsInput.value) || 5) - 1);
+      });
+      document.getElementById("excelRowsPlus").addEventListener("click", () => {
+        excelRowsInput.value = Math.min(50, (Number(excelRowsInput.value) || 5) + 1);
+      });
+      document.getElementById("excelColsMinus").addEventListener("click", () => {
+        excelColsInput.value = Math.max(1, (Number(excelColsInput.value) || 4) - 1);
+      });
+      document.getElementById("excelColsPlus").addEventListener("click", () => {
+        excelColsInput.value = Math.min(15, (Number(excelColsInput.value) || 4) + 1);
+      });
+      document.getElementById("excelApplySizeBtn").addEventListener("click", () => {
+        resizeExcelGrid(excelRowsInput.value, excelColsInput.value);
+      });
+
+      document.querySelectorAll("[data-excel-tpl]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.excel = createDefaultExcel(btn.dataset.excelTpl);
+          saveState();
+          renderExcelAll();
+          showToast(`تم تحميل قالب: ${btn.textContent.trim()}`);
+        });
+      });
+
+      excelFileNameInput.addEventListener("input", () => {
+        state.excel.fileName = excelFileNameInput.value;
+        saveState();
+      });
+
+      excelAutoSumCheckbox.addEventListener("change", () => {
+        state.excel.autoSum = excelAutoSumCheckbox.checked;
+        saveState();
+        renderExcelPreviewOnly();
+      });
+
+      excelEditorHead.addEventListener("input", (e) => {
+        if (e.target.dataset.exHead !== undefined) {
+          state.excel.headers[Number(e.target.dataset.exHead)] = e.target.value;
+          saveState();
+          renderExcelPreviewOnly();
+        }
+      });
+
+      excelEditorBody.addEventListener("focusin", (e) => {
+        if (e.target.dataset.exR !== undefined) {
+          activeExcelCell = { r: Number(e.target.dataset.exR), c: Number(e.target.dataset.exC) };
+          excelActiveCellLabel.textContent = `${colToLetter(activeExcelCell.c)}${activeExcelCell.r + 2}`;
+        }
+      });
+
+      excelEditorBody.addEventListener("input", (e) => {
+        if (e.target.dataset.exR !== undefined) {
+          const r = Number(e.target.dataset.exR);
+          const c = Number(e.target.dataset.exC);
+          state.excel.rows[r][c] = e.target.value;
+          e.target.classList.toggle("font-bold", e.target.value.trim().startsWith("="));
+          e.target.classList.toggle("text-emerald-700", e.target.value.trim().startsWith("="));
+          saveState();
+          renderExcelPreviewOnly();
+        }
+      });
+
+      document.querySelectorAll("[data-formula-chip]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const r = Math.min(activeExcelCell.r, state.excel.rows.length - 1);
+          const c = Math.min(activeExcelCell.c, state.excel.headers.length - 1);
+          if (r >= 0 && c >= 0) {
+            state.excel.rows[r][c] = btn.dataset.formulaChip;
+            saveState();
+            renderExcelAll();
+            showToast(`تم إدراج ${btn.dataset.formulaChip} في الخلية ${colToLetter(c)}${r + 2}`);
+          }
+        });
+      });
+
+      document.getElementById("excelImageInput").addEventListener("change", async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          state.excel.image = await readImageAsDataUrl(file);
+          saveState();
+          renderExcelAll();
+          showToast("تمت إضافة الصورة إلى ملف الإكسل.");
+        } catch (_) {
+          showToast("تعذر قراءة الصورة المختارة.");
+        }
+        e.target.value = "";
+      });
+
+      excelRemoveImageBtn.addEventListener("click", () => {
+        state.excel.image = null;
+        saveState();
+        renderExcelAll();
+      });
+
+      async function exportExcelXlsx() {
+        if (typeof ExcelJS === "undefined") {
+          showToast("مكتبة ExcelJS غير جاهزة بعد، انتظر لحظة وحاول مرة أخرى.");
+          return;
+        }
+        try {
+          const wb = new ExcelJS.Workbook();
+          const ws = wb.addWorksheet("البيانات", { views: [{ rightToLeft: true }] });
+
+          const hRow = ws.addRow(state.excel.headers.map((h) => h || ""));
+          hRow.height = 28;
+          hRow.eachCell((cell) => {
+            cell.font = { name: "Cairo", size: 12, bold: true, color: { argb: "FFFFFFFF" } };
+            cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF047857" } };
+            cell.alignment = { vertical: "middle", horizontal: "center" };
+          });
+
+          state.excel.rows.forEach((rowArr, rIdx) => {
+            const vals = rowArr.map((v, cIdx) => {
+              const s = String(v ?? "").trim();
+              if (s.startsWith("=")) {
+                const res = evaluateExcelCell(rIdx, cIdx);
+                return { formula: s.slice(1), result: typeof res === "number" ? res : undefined };
+              }
+              if (s !== "" && !Number.isNaN(Number(s.replace(/,/g, "")))) {
+                return Number(s.replace(/,/g, ""));
+              }
+              return s;
+            });
+
+            const r = ws.addRow(vals);
+            r.height = 24;
+            r.eachCell((cell, colNum) => {
+              const isF = String(rowArr[colNum - 1] ?? "").trim().startsWith("=");
+              cell.font = { name: "Cairo", size: 11, bold: isF, color: { argb: isF ? "FF047857" : "FF0F172A" } };
+              cell.alignment = { vertical: "middle", horizontal: "center" };
+            });
+          });
+
+          if (state.excel.autoSum) {
+            const lastRowNum = state.excel.rows.length + 1;
+            const sums = computeAutoSums();
+            const sumRow = ws.addRow(
+              sums.map((val, cIdx) => {
+                if (val !== null) {
+                  const colL = colToLetter(cIdx);
+                  return { formula: `SUM(${colL}2:${colL}${lastRowNum})`, result: val };
+                }
+                return cIdx === 0 ? "المجموع التلقائي" : "";
+              })
+            );
+            sumRow.eachCell((cell) => {
+              cell.font = { name: "Cairo", size: 11, bold: true, color: { argb: "FF064E3B" } };
+              cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFD1FAE5" } };
+              cell.alignment = { vertical: "middle", horizontal: "center" };
+            });
+          }
+
+          ws.columns = state.excel.headers.map((h, cIdx) => {
+            let maxL = String(h || "").length;
+            state.excel.rows.forEach((r) => (maxL = Math.max(maxL, String(r[cIdx] || "").length)));
+            return { width: Math.min(34, Math.max(16, maxL + 6)) };
+          });
+
+          if (state.excel.image && state.excel.image.dataUrl) {
+            const imgId = wb.addImage({
+              base64: state.excel.image.dataUrl,
+              extension: state.excel.image.ext === "jpeg" ? "jpeg" : "png"
+            });
+            const w = 220;
+            const h = Math.round((state.excel.image.height / Math.max(1, state.excel.image.width)) * w);
+            ws.addImage(imgId, {
+              tl: { col: 0, row: ws.rowCount + 1 },
+              ext: { width: w, height: Math.max(100, Math.min(240, h)) }
+            });
+          }
+
+          const buf = await wb.xlsx.writeBuffer();
+          const fName = cleanFileName(state.excel.fileName, "excel-file");
+          triggerBlobDownload(
+            new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }),
+            `${fName}.xlsx`
+          );
+          showToast(`تم تنزيل ملف "${fName}.xlsx" بنجاح!`);
+        } catch (err) {
+          console.error(err);
+          showToast("حدث خطأ أثناء إنشاء ملف الإكسل.");
+        }
+      }
+
+      document.getElementById("excelExportTopBtn").addEventListener("click", exportExcelXlsx);
+      document.getElementById("excelExportBottomBtn").addEventListener("click", exportExcelXlsx);
+
+      /* -------------------------------------------------------------------
+         5. WORD ENGINE & UI (.DOCX)
+         ------------------------------------------------------------------- */
+      const wordFileNameInput = document.getElementById("wordFileNameInput");
+      const wordDocTitleInput = document.getElementById("wordDocTitleInput");
+      const wordBlocksList = document.getElementById("wordBlocksList");
+      const wordLiveA4Preview = document.getElementById("wordLiveA4Preview");
+
+      function renderWordPreview() {
+        const title = escapeHtml(state.word.docTitle || "عنوان المستند");
+        const blocksHtml = state.word.blocks
+          .map((b) => {
+            if (b.type === "heading") {
+              return `<h3 style="color:#1d4ed8; font-size:17px; font-weight:800; margin:16px 0 6px;">${escapeHtml(b.text)}</h3>`;
+            }
+            if (b.type === "paragraph") {
+              return `<p style="color:#1e293b; font-size:14px; line-height:1.85; margin:0 0 12px; white-space:pre-wrap;">${escapeHtml(b.text)}</p>`;
+            }
+            if (b.type === "bullets") {
+              const items = (b.items || []).filter((x) => x.trim());
+              return `<ul style="margin:0 0 12px; padding-right:22px; color:#1e293b; font-size:14px; line-height:1.8;">${items
+                .map((it) => `<li>${escapeHtml(it)}</li>`)
+                .join("")}</ul>`;
+            }
+            if (b.type === "table") {
+              const rows = b.rows || [];
+              if (!rows.length) return "";
+              return `
+                <table style="width:100%; border-collapse:collapse; margin:12px 0; font-size:13px;">
+                  <thead>
+                    <tr>
+                      ${rows[0]
+                        .map(
+                          (h) =>
+                            `<th style="border:1px solid #cbd5e1; background:#1d4ed8; color:#fff; padding:7px 9px; text-align:right;">${escapeHtml(h)}</th>`
+                        )
+                        .join("")}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${rows
+                      .slice(1)
+                      .map(
+                        (r) => `
+                      <tr>
+                        ${r
+                          .map(
+                            (c) =>
+                              `<td style="border:1px solid #cbd5e1; padding:7px 9px; color:#0f172a;">${escapeHtml(c)}</td>`
+                          )
+                          .join("")}
+                      </tr>
+                    `
+                      )
+                      .join("")}
+                  </tbody>
+                </table>
+              `;
+            }
+            if (b.type === "image" && b.dataUrl) {
+              return `
+                <div style="margin:14px 0; text-align:center;">
+                  <img src="${b.dataUrl}" alt="صورة" style="max-width:78%; height:auto; border-radius:8px; display:inline-block; border:1px solid #e2e8f0;" />
+                </div>
+              `;
+            }
+            return "";
+          })
+          .join("");
+
+        wordLiveA4Preview.innerHTML = `
+          <div style="border-bottom: 2.5px solid #1d4ed8; padding-bottom: 10px; margin-bottom: 14px;">
+            <h2 style="margin:0; font-size:21px; font-weight:900; color:#1d4ed8;">${title}</h2>
+          </div>
+          ${blocksHtml}
+        `;
+      }
+
+      function renderWordAll() {
+        wordFileNameInput.value = state.word.fileName || "مستند-وورد";
+        wordDocTitleInput.value = state.word.docTitle || "";
+
+        const blockLabels = {
+          heading: "عنوان فرعي",
+          paragraph: "فقرة نصية",
+          bullets: "قائمة نقاط (سطر لكل نقطة)",
+          table: "جدول بيانات",
+          image: "صورة مرفقة"
+        };
+
+        wordBlocksList.innerHTML = state.word.blocks
+          .map((b, idx) => {
+            let inner = "";
+            if (b.type === "heading") {
+              inner = `<input type="text" data-wb-text="${idx}" value="${escapeHtml(b.text)}" class="clean-input w-full px-3 py-2 text-sm font-bold" />`;
+            } else if (b.type === "paragraph") {
+              inner = `<textarea rows="3" data-wb-text="${idx}" class="clean-input w-full resize-y p-2.5 text-sm">${escapeHtml(b.text)}</textarea>`;
+            } else if (b.type === "bullets") {
+              inner = `<textarea rows="3" data-wb-bullets="${idx}" class="clean-input w-full resize-y p-2.5 text-sm">${escapeHtml((b.items || []).join("\n"))}</textarea>`;
+            } else if (b.type === "table") {
+              const rows = b.rows || [["العمود 1", "العمود 2"], ["", ""]];
+              inner = `
+                <div class="space-y-2">
+                  <div class="overflow-x-auto rounded-lg border border-slate-300 bg-white">
+                    <table class="w-full border-collapse text-xs">
+                      <tbody>
+                        ${rows
+                          .map(
+                            (r, rIdx) => `
+                          <tr class="${rIdx === 0 ? "bg-blue-50 font-bold" : ""}">
+                            ${r
+                              .map(
+                                (cell, cIdx) => `
+                              <td class="border border-slate-300 p-0">
+                                <input
+                                  type="text"
+                                  data-wt-b="${idx}"
+                                  data-wt-r="${rIdx}"
+                                  data-wt-c="${cIdx}"
+                                  value="${escapeHtml(cell)}"
+                                  class="w-full px-2 py-1.5 outline-none focus:bg-blue-50"
+                                />
+                              </td>
+                            `
+                              )
+                              .join("")}
+                          </tr>
+                        `
+                          )
+                          .join("")}
+                      </tbody>
+                    </table>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5 text-xs">
+                    <button type="button" data-wt-act="addRow" data-wt-b="${idx}" class="rounded-lg bg-emerald-100 px-2.5 py-1 font-bold text-emerald-800">+ صف</button>
+                    <button type="button" data-wt-act="delRow" data-wt-b="${idx}" class="rounded-lg bg-slate-200 px-2.5 py-1 font-bold text-slate-700">- صف</button>
+                    <button type="button" data-wt-act="addCol" data-wt-b="${idx}" class="rounded-lg bg-blue-100 px-2.5 py-1 font-bold text-blue-800">+ عمود</button>
+                    <button type="button" data-wt-act="delCol" data-wt-b="${idx}" class="rounded-lg bg-slate-200 px-2.5 py-1 font-bold text-slate-700">- عمود</button>
+                  </div>
+                </div>
+              `;
+            } else if (b.type === "image") {
+              inner = b.dataUrl
+                ? `<img src="${b.dataUrl}" alt="صورة" class="max-h-28 rounded-lg border border-slate-300 object-contain" />`
+                : `<span class="text-xs text-slate-500">صورة مرفقة</span>`;
+            }
+
+            return `
+              <div class="soft-box p-3.5">
+                <div class="mb-2 flex items-center justify-between">
+                  <span class="text-xs font-black text-blue-800">${idx + 1}. ${blockLabels[b.type]}</span>
+                  <div class="flex items-center gap-1">
+                    <button type="button" data-wb-move="up" data-wb-idx="${idx}" class="rounded-lg border border-slate-300 bg-white px-2 py-0.5 text-xs font-bold">↑</button>
+                    <button type="button" data-wb-move="down" data-wb-idx="${idx}" class="rounded-lg border border-slate-300 bg-white px-2 py-0.5 text-xs font-bold">↓</button>
+                    <button type="button" data-wb-del="${idx}" class="rounded-lg bg-rose-100 px-2 py-0.5 text-xs font-extrabold text-rose-700">حذف</button>
+                  </div>
+                </div>
+                ${inner}
+              </div>
+            `;
+          })
+          .join("");
+
+        renderWordPreview();
+      }
+
+      document.querySelectorAll("[data-word-tpl]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.word = createDefaultWord(btn.dataset.wordTpl);
+          saveState();
+          renderWordAll();
+          showToast(`تم تحميل قالب: ${btn.textContent.trim()}`);
+        });
+      });
+
+      wordFileNameInput.addEventListener("input", () => {
+        state.word.fileName = wordFileNameInput.value;
+        saveState();
+      });
+
+      wordDocTitleInput.addEventListener("input", () => {
+        state.word.docTitle = wordDocTitleInput.value;
+        saveState();
+        renderWordPreview();
+      });
+
+      document.querySelectorAll("[data-word-add]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const t = btn.dataset.wordAdd;
+          if (t === "heading") state.word.blocks.push({ type: "heading", text: "عنوان فرعي جديد" });
+          if (t === "paragraph") state.word.blocks.push({ type: "paragraph", text: "اكتب هنا نص الفقرة..." });
+          if (t === "bullets") state.word.blocks.push({ type: "bullets", items: ["النقطة الأولى", "النقطة الثانية"] });
+          if (t === "table") {
+            state.word.blocks.push({
+              type: "table",
+              rows: [
+                ["العمود 1", "العمود 2"],
+                ["بيان 1", "بيان 2"]
+              ]
+            });
+          }
+          saveState();
+          renderWordAll();
+        });
+      });
+
+      document.getElementById("wordAddImageFileInput").addEventListener("change", async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          const img = await readImageAsDataUrl(file);
+          state.word.blocks.push({ type: "image", ...img });
+          saveState();
+          renderWordAll();
+          showToast("تمت إضافة الصورة إلى مستند الوورد.");
+        } catch (_) {
+          showToast("تعذر قراءة الصورة المختارة.");
+        }
+        e.target.value = "";
+      });
+
+      wordBlocksList.addEventListener("input", (e) => {
+        if (e.target.dataset.wbText !== undefined) {
+          state.word.blocks[Number(e.target.dataset.wbText)].text = e.target.value;
+          saveState();
+          renderWordPreview();
+        } else if (e.target.dataset.wbBullets !== undefined) {
+          state.word.blocks[Number(e.target.dataset.wbBullets)].items = e.target.value.split("\n");
+          saveState();
+          renderWordPreview();
+        } else if (e.target.dataset.wtB !== undefined) {
+          const b = Number(e.target.dataset.wtB);
+          const r = Number(e.target.dataset.wtR);
+          const c = Number(e.target.dataset.wtC);
+          state.word.blocks[b].rows[r][c] = e.target.value;
+          saveState();
+          renderWordPreview();
+        }
+      });
+
+      wordBlocksList.addEventListener("click", (e) => {
+        if (e.target.dataset.wbDel !== undefined) {
+          state.word.blocks.splice(Number(e.target.dataset.wbDel), 1);
+          saveState();
+          renderWordAll();
+        } else if (e.target.dataset.wbMove !== undefined) {
+          const idx = Number(e.target.dataset.wbIdx);
+          const dir = e.target.dataset.wbMove;
+          if (dir === "up" && idx > 0) {
+            const [item] = state.word.blocks.splice(idx, 1);
+            state.word.blocks.splice(idx - 1, 0, item);
+          } else if (dir === "down" && idx < state.word.blocks.length - 1) {
+            const [item] = state.word.blocks.splice(idx, 1);
+            state.word.blocks.splice(idx + 1, 0, item);
+          }
+          saveState();
+          renderWordAll();
+        } else if (e.target.dataset.wtAct !== undefined) {
+          const b = Number(e.target.dataset.wtB);
+          const act = e.target.dataset.wtAct;
+          const rows = state.word.blocks[b].rows;
+          const cols = rows[0] ? rows[0].length : 2;
+          if (act === "addRow") rows.push(Array(cols).fill(""));
+          if (act === "delRow" && rows.length > 2) rows.pop();
+          if (act === "addCol") rows.forEach((r, i) => r.push(i === 0 ? "عمود جديد" : ""));
+          if (act === "delCol" && cols > 1) rows.forEach((r) => r.pop());
+          saveState();
+          renderWordAll();
+        }
+      });
+
+      async function exportWordDocx() {
+        if (typeof window.docx === "undefined") {
+          showToast("مكتبة docx غير جاهزة بعد، انتظر لحظة وحاول مرة أخرى.");
+          return;
+        }
+        try {
+          const {
+            Document,
+            Packer,
+            Paragraph,
+            TextRun,
+            HeadingLevel,
+            AlignmentType,
+            Table,
+            TableRow,
+            TableCell,
+            WidthType,
+            ImageRun
+          } = window.docx;
+
+          const children = [
+            new Paragraph({
+              alignment: AlignmentType.RIGHT,
+              bidirectional: true,
+              spacing: { after: 220 },
+              children: [
+                new TextRun({
+                  text: state.word.docTitle || "مستند جديد",
+                  bold: true,
+                  size: 36,
+                  color: "1D4ED8",
+                  font: "Cairo",
+                  rightToLeft: true
+                })
+              ]
+            })
+          ];
+
+          for (const b of state.word.blocks) {
+            if (b.type === "heading") {
+              children.push(
+                new Paragraph({
+                  heading: HeadingLevel.HEADING_2,
+                  alignment: AlignmentType.RIGHT,
+                  bidirectional: true,
+                  spacing: { before: 200, after: 100 },
+                  children: [
+                    new TextRun({ text: b.text, bold: true, size: 28, color: "1D4ED8", font: "Cairo", rightToLeft: true })
+                  ]
+                })
+              );
+            } else if (b.type === "paragraph") {
+              children.push(
+                new Paragraph({
+                  alignment: AlignmentType.RIGHT,
+                  bidirectional: true,
+                  spacing: { after: 140 },
+                  children: [new TextRun({ text: b.text, size: 24, color: "0F172A", font: "Cairo", rightToLeft: true })]
+                })
+              );
+            } else if (b.type === "bullets") {
+              (b.items || [])
+                .map((x) => x.trim())
+                .filter(Boolean)
+                .forEach((it) => {
+                  children.push(
+                    new Paragraph({
+                      alignment: AlignmentType.RIGHT,
+                      bidirectional: true,
+                      bullet: { level: 0 },
+                      spacing: { after: 80 },
+                      children: [new TextRun({ text: it, size: 24, color: "0F172A", font: "Cairo", rightToLeft: true })]
+                    })
+                  );
+                });
+            } else if (b.type === "table" && Array.isArray(b.rows) && b.rows.length) {
+              const colPct = Math.floor(100 / (b.rows[0].length || 1));
+              children.push(
+                new Table({
+                  width: { size: 100, type: WidthType.PERCENTAGE },
+                  rows: b.rows.map(
+                    (r, rIdx) =>
+                      new TableRow({
+                        children: [...r].reverse().map(
+                          (cellVal) =>
+                            new TableCell({
+                              width: { size: colPct, type: WidthType.PERCENTAGE },
+                              shading: rIdx === 0 ? { fill: "1D4ED8" } : undefined,
+                              children: [
+                                new Paragraph({
+                                  alignment: AlignmentType.RIGHT,
+                                  bidirectional: true,
+                                  children: [
+                                    new TextRun({
+                                      text: String(cellVal || ""),
+                                      bold: rIdx === 0,
+                                      size: 22,
+                                      color: rIdx === 0 ? "FFFFFF" : "0F172A",
+                                      font: "Cairo",
+                                      rightToLeft: true
+                                    })
+                                  ]
+                                })
+                              ]
+                            })
+                        )
+                      })
+                  )
+                })
+              );
+              children.push(new Paragraph({ text: "", spacing: { after: 120 } }));
+            } else if (b.type === "image" && b.dataUrl) {
+              const bytes = dataUrlToUint8Array(b.dataUrl);
+              const targetW = 360;
+              const targetH = Math.round((b.height / Math.max(1, b.width)) * targetW);
+              children.push(
+                new Paragraph({
+                  alignment: AlignmentType.CENTER,
+                  spacing: { before: 120, after: 160 },
+                  children: [
+                    new ImageRun({
+                      data: bytes,
+                      transformation: { width: targetW, height: Math.max(90, targetH) }
+                    })
+                  ]
+                })
+              );
+            }
+          }
+
+          const doc = new Document({
+            sections: [{ properties: { page: { margin: { top: 900, right: 900, bottom: 900, left: 900 } } }, children }]
+          });
+
+          const blob = await Packer.toBlob(doc);
+          const fName = cleanFileName(state.word.fileName, "word-document");
+          triggerBlobDownload(blob, `${fName}.docx`);
+          showToast(`تم تنزيل ملف "${fName}.docx" بنجاح!`);
+        } catch (err) {
+          console.error(err);
+          showToast("حدث خطأ أثناء إنشاء ملف الوورد.");
+        }
+      }
+
+      document.getElementById("wordExportTopBtn").addEventListener("click", exportWordDocx);
+      document.getElementById("wordExportBottomBtn").addEventListener("click", exportWordDocx);
+
+      /* -------------------------------------------------------------------
+         6. POWERPOINT ENGINE & UI (.PPTX)
+         ------------------------------------------------------------------- */
+      const pptFileNameInput = document.getElementById("pptFileNameInput");
+      const pptThemeSwatches = document.getElementById("pptThemeSwatches");
+      const pptSlideTabsRow = document.getElementById("pptSlideTabsRow");
+      const pptEditingSlideTitle = document.getElementById("pptEditingSlideTitle");
+      const pptSlideTitleInput = document.getElementById("pptSlideTitleInput");
+      const pptSlideBulletsInput = document.getElementById("pptSlideBulletsInput");
+      const pptImagePosSelect = document.getElementById("pptImagePosSelect");
+      const pptRemoveImageBtn = document.getElementById("pptRemoveImageBtn");
+      const pptLiveStage = document.getElementById("pptLiveStage");
+      const pptPreviewCountBadge = document.getElementById("pptPreviewCountBadge");
+
+      function getActiveSlide() {
+        const idx = Math.max(0, Math.min(state.ppt.activeSlide, state.ppt.slides.length - 1));
+        state.ppt.activeSlide = idx;
+        return state.ppt.slides[idx];
+      }
+
+      function renderPptPreview() {
+        const slide = getActiveSlide();
+        const theme = PPT_THEMES.find((t) => t.id === state.ppt.themeId) || PPT_THEMES[0];
+        pptLiveStage.style.background = theme.cssBg;
+        pptPreviewCountBadge.textContent = `شريحة ${state.ppt.activeSlide + 1} من ${state.ppt.slides.length}`;
+
+        const bullets = (slide.bullets || []).map((x) => x.trim()).filter(Boolean);
+        const hasImg = Boolean(slide.image && slide.image.dataUrl);
+
+        const bulletsHtml = `
+          <ul style="margin:0; padding-right:22px; color:${theme.cssText}; font-size:14px; line-height:1.85;">
+            ${bullets.map((b) => `<li style="margin-bottom:5px;">${escapeHtml(b)}</li>`).join("")}
+          </ul>
+        `;
+
+        const imgHtml = hasImg
+          ? `<div class="flex items-center justify-center rounded-xl bg-white/10 p-1.5 border border-white/20">
+               <img src="${slide.image.dataUrl}" alt="صورة الشريحة" class="max-h-36 w-full rounded-lg object-contain" />
+             </div>`
+          : "";
+
+        let bodyHtml = bulletsHtml;
+        if (hasImg) {
+          if (slide.imagePos === "left") {
+            bodyHtml = `<div class="grid grid-cols-12 items-center gap-4"><div class="col-span-7">${bulletsHtml}</div><div class="col-span-5">${imgHtml}</div></div>`;
+          } else if (slide.imagePos === "right") {
+            bodyHtml = `<div class="grid grid-cols-12 items-center gap-4"><div class="col-span-5">${imgHtml}</div><div class="col-span-7">${bulletsHtml}</div></div>`;
+          } else {
+            bodyHtml = `<div class="space-y-2.5">${bulletsHtml}<div class="mx-auto max-w-xs">${imgHtml}</div></div>`;
+          }
+        }
+
+        pptLiveStage.innerHTML = `
+          <div>
+            <div style="border-right: 4px solid ${theme.cssAccent}; padding-right: 12px; margin-bottom: 14px;">
+              <h3 style="margin:0; font-size:clamp(18px, 2.1vw, 24px); font-weight:900; color:${theme.cssTitle};">
+                ${escapeHtml(slide.title || "عنوان الشريحة")}
+              </h3>
+            </div>
+            ${bodyHtml}
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:11px; color:${theme.cssText}; opacity:0.8;">
+            <span>${escapeHtml(state.ppt.fileName || "عرض تقديمي")}</span>
+            <span>${state.ppt.activeSlide + 1} / ${state.ppt.slides.length}</span>
+          </div>
+        `;
+      }
+
+      function renderPptAll() {
+        pptFileNameInput.value = state.ppt.fileName || "عرض-تقديمي";
+        const slide = getActiveSlide();
+
+        pptThemeSwatches.innerHTML = PPT_THEMES.map(
+          (t) => `
+          <button
+            type="button"
+            data-ppt-theme="${t.id}"
+            title="${t.name}"
+            class="flex items-center gap-1.5 rounded-xl border-2 px-2.5 py-1.5 text-xs font-extrabold transition ${
+              state.ppt.themeId === t.id
+                ? "border-slate-900 bg-white text-slate-900 shadow-sm"
+                : "border-slate-200 bg-white/70 text-slate-600"
+            }"
+          >
+            <span class="h-3.5 w-3.5 rounded-full" style="background:${t.swatch};"></span>
+            <span>${t.name}</span>
+          </button>
+        `
+        ).join("");
+
+        pptSlideTabsRow.innerHTML = state.ppt.slides
+          .map(
+            (_, idx) => `
+          <button
+            type="button"
+            data-ppt-slide="${idx}"
+            class="rounded-xl px-3.5 py-1.5 text-xs font-black transition ${
+              idx === state.ppt.activeSlide
+                ? "bg-amber-600 text-white shadow"
+                : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+            }"
+          >
+            شريحة ${idx + 1}
+          </button>
+        `
+          )
+          .join("");
+
+        pptEditingSlideTitle.textContent = `تعديل شريحة ${state.ppt.activeSlide + 1}`;
+        pptSlideTitleInput.value = slide.title || "";
+        pptSlideBulletsInput.value = (slide.bullets || []).join("\n");
+        pptImagePosSelect.value = slide.imagePos || "left";
+        pptRemoveImageBtn.classList.toggle("hidden", !(slide.image && slide.image.dataUrl));
+
+        renderPptPreview();
+      }
+
+      document.querySelectorAll("[data-ppt-tpl]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.ppt = createDefaultPpt(btn.dataset.pptTpl);
+          saveState();
+          renderPptAll();
+          showToast(`تم تحميل قالب: ${btn.textContent.trim()}`);
+        });
+      });
+
+      pptFileNameInput.addEventListener("input", () => {
+        state.ppt.fileName = pptFileNameInput.value;
+        saveState();
+        renderPptPreview();
+      });
+
+      pptThemeSwatches.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-ppt-theme]");
+        if (!btn) return;
+        state.ppt.themeId = btn.dataset.pptTheme;
+        saveState();
+        renderPptAll();
+      });
+
+      pptSlideTabsRow.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-ppt-slide]");
+        if (!btn) return;
+        state.ppt.activeSlide = Number(btn.dataset.pptSlide);
+        saveState();
+        renderPptAll();
+      });
+
+      document.getElementById("pptAddSlideBtn").addEventListener("click", () => {
+        state.ppt.slides.push({
+          title: `عنوان الشريحة ${state.ppt.slides.length + 1}`,
+          bullets: ["النقطة الأولى", "النقطة الثانية"],
+          image: null,
+          imagePos: "left"
+        });
+        state.ppt.activeSlide = state.ppt.slides.length - 1;
+        saveState();
+        renderPptAll();
+      });
+
+      document.getElementById("pptMovePrevBtn").addEventListener("click", () => {
+        const i = state.ppt.activeSlide;
+        if (i > 0) {
+          const [s] = state.ppt.slides.splice(i, 1);
+          state.ppt.slides.splice(i - 1, 0, s);
+          state.ppt.activeSlide = i - 1;
+          saveState();
+          renderPptAll();
+        }
+      });
+
+      document.getElementById("pptMoveNextBtn").addEventListener("click", () => {
+        const i = state.ppt.activeSlide;
+        if (i < state.ppt.slides.length - 1) {
+          const [s] = state.ppt.slides.splice(i, 1);
+          state.ppt.slides.splice(i + 1, 0, s);
+          state.ppt.activeSlide = i + 1;
+          saveState();
+          renderPptAll();
+        }
+      });
+
+      document.getElementById("pptDeleteSlideBtn").addEventListener("click", () => {
+        if (state.ppt.slides.length <= 1) {
+          showToast("يجب أن يحتوي العرض على شريحة واحدة على الأقل.");
+          return;
+        }
+        state.ppt.slides.splice(state.ppt.activeSlide, 1);
+        state.ppt.activeSlide = Math.max(0, state.ppt.activeSlide - 1);
+        saveState();
+        renderPptAll();
+      });
+
+      document.getElementById("pptPreviewPrevBtn").addEventListener("click", () => {
+        if (state.ppt.activeSlide > 0) {
+          state.ppt.activeSlide -= 1;
+          saveState();
+          renderPptAll();
+        }
+      });
+
+      document.getElementById("pptPreviewNextBtn").addEventListener("click", () => {
+        if (state.ppt.activeSlide < state.ppt.slides.length - 1) {
+          state.ppt.activeSlide += 1;
+          saveState();
+          renderPptAll();
+        }
+      });
+
+      pptSlideTitleInput.addEventListener("input", () => {
+        getActiveSlide().title = pptSlideTitleInput.value;
+        saveState();
+        renderPptPreview();
+      });
+
+      pptSlideBulletsInput.addEventListener("input", () => {
+        getActiveSlide().bullets = pptSlideBulletsInput.value.split("\n");
+        saveState();
+        renderPptPreview();
+      });
+
+      pptImagePosSelect.addEventListener("change", () => {
+        getActiveSlide().imagePos = pptImagePosSelect.value;
+        saveState();
+        renderPptPreview();
+      });
+
+      document.getElementById("pptSlideImageInput").addEventListener("change", async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          getActiveSlide().image = await readImageAsDataUrl(file);
+          saveState();
+          renderPptAll();
+          showToast("تمت إضافة الصورة للشريحة.");
+        } catch (_) {
+          showToast("تعذر قراءة الصورة المختارة.");
+        }
+        e.target.value = "";
+      });
+
+      pptRemoveImageBtn.addEventListener("click", () => {
+        getActiveSlide().image = null;
+        saveState();
+        renderPptAll();
+      });
+
+      async function exportPptx() {
+        if (typeof PptxGenJS === "undefined") {
+          showToast("مكتبة PptxGenJS غير جاهزة بعد، انتظر لحظة وحاول مرة أخرى.");
+          return;
+        }
+        try {
+          const pptx = new PptxGenJS();
+          pptx.layout = "LAYOUT_16x9";
+          pptx.rtlMode = true;
+
+          const theme = PPT_THEMES.find((t) => t.id === state.ppt.themeId) || PPT_THEMES[0];
+          const fName = cleanFileName(state.ppt.fileName, "presentation");
+
+          state.ppt.slides.forEach((s, idx) => {
+            const slide = pptx.addSlide();
+            slide.background = { color: theme.bgHex };
+
+            slide.addShape(pptx.ShapeType.rect, {
+              x: 9.25,
+              y: 0.5,
+              w: 0.1,
+              h: 0.75,
+              fill: { color: theme.accentHex }
+            });
+
+            slide.addText(s.title || "عنوان الشريحة", {
+              x: 0.7,
+              y: 0.45,
+              w: 8.4,
+              h: 0.75,
+              fontSize: 26,
+              bold: true,
+              color: theme.titleHex,
+              align: "right",
+              rtlMode: true
+            });
+
+            const bullets = (s.bullets || []).map((x) => x.trim()).filter(Boolean);
+            const hasImg = Boolean(s.image && s.image.dataUrl);
+
+            let textBox = { x: 0.7, y: 1.55, w: 8.5, h: 3.4 };
+            let imgBox = null;
+
+            if (hasImg) {
+              if (s.imagePos === "left") {
+                textBox = { x: 4.3, y: 1.55, w: 4.9, h: 3.4 };
+                imgBox = { x: 0.65, y: 1.6, w: 3.35, h: 2.9 };
+              } else if (s.imagePos === "right") {
+                imgBox = { x: 5.95, y: 1.6, w: 3.35, h: 2.9 };
+                textBox = { x: 0.7, y: 1.55, w: 4.9, h: 3.4 };
+              } else {
+                textBox = { x: 0.7, y: 1.45, w: 8.5, h: 1.9 };
+                imgBox = { x: 3.3, y: 3.45, w: 3.4, h: 1.55 };
+              }
+            }
+
+            if (bullets.length) {
+              slide.addText(
+                bullets.map((line) => ({
+                  text: line,
+                  options: { bullet: true, color: theme.textHex, fontSize: 17, breakLine: true, paraSpaceAfter: 10 }
+                })),
+                { ...textBox, align: "right", valign: "top", rtlMode: true }
+              );
+            }
+
+            if (imgBox) {
+              slide.addImage({
+                data: s.image.dataUrl,
+                ...imgBox,
+                sizing: { type: "contain", w: imgBox.w, h: imgBox.h }
+              });
+            }
+
+            slide.addText(`${idx + 1} / ${state.ppt.slides.length}`, {
+              x: 0.6,
+              y: 5.15,
+              w: 1.5,
+              h: 0.3,
+              fontSize: 10,
+              color: theme.textHex,
+              align: "left"
+            });
+          });
+
+          await pptx.writeFile({ fileName: `${fName}.pptx` });
+          showToast(`تم تنزيل عرض "${fName}.pptx" بنجاح!`);
+        } catch (err) {
+          console.error(err);
+          showToast("حدث خطأ أثناء إنشاء عرض البوربوينت.");
+        }
+      }
+
+      document.getElementById("pptExportTopBtn").addEventListener("click", exportPptx);
+      document.getElementById("pptExportBottomBtn").addEventListener("click", exportPptx);
+
+      /* -------------------------------------------------------------------
+         7. Boot Application
+         ------------------------------------------------------------------- */
+      loadState();
+      switchTab(state.activeTab);
+      renderExcelAll();
+      renderWordAll();
+      renderPptAll();
+    })();
+  </script>
+</body>
+</html>
+```

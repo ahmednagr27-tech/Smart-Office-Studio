@@ -95,7 +95,7 @@
       overflow-x: auto;
       overflow-y: auto;
       max-height: 470px;
-      border: 1.5px solid #cbd5e1;
+      border: 1.5px solid #94a3b8;
       border-radius: 16px;
       background: #ffffff;
     }
@@ -107,8 +107,8 @@
     }
 
     .excel-grid th, .excel-grid td {
-      border-left: 1px solid #cbd5e1;
-      border-bottom: 1px solid #cbd5e1;
+      border-left: 1px solid #94a3b8;
+      border-bottom: 1px solid #94a3b8;
     }
 
     .excel-grid thead th {
@@ -179,7 +179,7 @@
 
       <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
         <a
-          href="page2.html"
+          href="محفوظات.html"
           id="archivePageLink"
           class="tap-btn inline-flex flex-1 items-center justify-center gap-1.5 border border-emerald-200 bg-emerald-50 px-3.5 text-sm text-emerald-800 no-underline hover:bg-emerald-100 sm:flex-initial"
         >
@@ -370,6 +370,7 @@
       var STORAGE_KEY = "sana_excel_simple_v1";
       var ARCHIVE_KEY = "sana_excel_saved_sheets_v1";
       var LOAD_SHEET_KEY = "sana_excel_load_sheet_id_v1";
+      var ARCHIVE_PAGE_URL = "محفوظات.html";
 
       var MIN_ROWS = 1, MAX_ROWS = 50;
       var MIN_COLS = 1, MAX_COLS = 20;
@@ -841,7 +842,7 @@
           showToast("تم حفظ «" + name + "» في المحفوظات.", [
             {
               label: "فتح المحفوظات",
-              onClick: function () { window.location.href = "page2.html"; }
+              onClick: function () { window.location.href = ARCHIVE_PAGE_URL; }
             }
           ]);
         } catch (e) {
@@ -857,8 +858,11 @@
 
         var wb = new window.ExcelJS.Workbook();
         var ws = wb.addWorksheet("الجدول", {
-          views: [{ rightToLeft: true }]
+          views: [{ rightToLeft: true, showGridLines: true }]
         });
+        ws.pageSetup.showGridLines = true;
+
+        var gridBorderColor = { argb: "FF94A3B8" };
 
         for (var r = 0; r < state.rows; r++) {
           var row = ws.getRow(r + 1);
@@ -891,11 +895,17 @@
                 fgColor: { argb: hexToArgb(st.bg) }
               };
             }
+
+            var isOuterTop = r === 0;
+            var isOuterBottom = r === state.rows - 1;
+            var isOuterLeft = c === 0;
+            var isOuterRight = c === state.cols - 1;
+
             cell.border = {
-              top: { style: "thin", color: { argb: "FFCBD5E1" } },
-              left: { style: "thin", color: { argb: "FFCBD5E1" } },
-              bottom: { style: "thin", color: { argb: "FFCBD5E1" } },
-              right: { style: "thin", color: { argb: "FFCBD5E1" } }
+              top: { style: isOuterTop ? "medium" : "thin", color: gridBorderColor },
+              bottom: { style: isOuterBottom ? "medium" : "thin", color: gridBorderColor },
+              left: { style: isOuterLeft ? "medium" : "thin", color: gridBorderColor },
+              right: { style: isOuterRight ? "medium" : "thin", color: gridBorderColor }
             };
           }
           row.height = 28;
@@ -921,7 +931,7 @@
         a.click();
         a.remove();
         setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-        showToast("تم تنزيل " + safeName + ".xlsx بنجاح.");
+        showToast("تم تنزيل " + safeName + ".xlsx مع خطوط واضحة للجدول.");
       }
 
       document.getElementById("rowsMinusBtn").addEventListener("click", function () { setGridSize(state.rows - 1, state.cols); });

@@ -153,6 +153,7 @@
       margin: 0;
     }
     input[type="number"] {
+      appearance: textfield;
       -moz-appearance: textfield;
     }
   </style>
@@ -370,6 +371,9 @@
       var ARCHIVE_KEY = "sana_excel_saved_sheets_v1";
       var LOAD_SHEET_KEY = "sana_excel_load_sheet_id_v1";
 
+      var MIN_ROWS = 1, MAX_ROWS = 50;
+      var MIN_COLS = 1, MAX_COLS = 20;
+
       var BG_COLORS = [
         { name: "أخضر نعناعي", hex: "#d1fae5" },
         { name: "أزرق سماوي", hex: "#dbeafe" },
@@ -403,6 +407,14 @@
         isPreview: false
       };
 
+      var toastTimer = null;
+
+      function clamp(val, min, max, fallback) {
+        var n = Number(val);
+        if (!Number.isFinite(n)) return fallback;
+        return Math.min(max, Math.max(min, Math.round(n)));
+      }
+
       function colLetter(index) {
         var name = "";
         var n = index;
@@ -413,8 +425,28 @@
         return name;
       }
 
+      function colIndexFromLetter(letters) {
+        var s = letters.toUpperCase();
+        var n = 0;
+        for (var i = 0; i < s.length; i++) {
+          n = n * 26 + (s.charCodeAt(i) - 64);
+        }
+        return n - 1;
+      }
+
       function cellKey(r, c) {
         return colLetter(c) + (r + 1);
+      }
+
+      function hexToArgb(hex) {
+        if (!hex || typeof hex !== "string") return "FFFFFFFF";
+        var clean = hex.replace("#", "").trim();
+        if (clean.length === 3) {
+          clean = clean.split("").map(function (ch) { return ch + ch; }).join("");
+        }
+        if (clean.length === 6) return "FF" + clean.toUpperCase();
+        if (clean.length === 8) return clean.toUpperCase();
+        return "FFFFFFFF";
       }
 
       function showToast(msg, actions) {
@@ -435,6 +467,11 @@
         }
         banner.classList.remove("hidden");
         banner.classList.add("flex");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          banner.classList.add("hidden");
+          banner.classList.remove("flex");
+        }, 5000);
       }
 
       function saveAutoState() {
@@ -452,6 +489,18 @@
         } catch (e) {}
       }
 
+      function applyLoadedData(data, fallbackName) {
+        if (!data || typeof data !== "object") return;
+        state.rows = clamp(data.rows, MIN_ROWS, MAX_ROWS, 5);
+        state.cols = clamp(data.cols, MIN_COLS, MAX_COLS, 4);
+        state.fileName = (typeof data.fileName === "string" && data.fileName.trim())
+          ? data.fileName.trim()
+          : (fallbackName || "جدولي");
+        state.cells = (data.cells && typeof data.cells === "object") ? data.cells : {};
+        state.colStyles = (data.colStyles && typeof data.colStyles === "object") ? data.colStyles : {};
+        state.rowStyles = (data.rowStyles && typeof data.rowStyles === "object") ? data.rowStyles : {};
+      }
+
       function loadState() {
         try {
           var pendingId = localStorage.getItem(LOAD_SHEET_KEY);
@@ -459,9 +508,496 @@
             localStorage.removeItem(LOAD_SHEET_KEY);
             var rawArch = localStorage.getItem(ARCHIVE_KEY);
             var arch = rawArch ? JSON.parse(rawArch) : [];
-            var found = arch.find(function (item) { return item.id === pendingId; });
-            if (found && found.data) {
-              state.rows = Number(found.data.rows) || 5;
-              state.cols = Number(found.data.cols) || 4;
-              state.fileName = found.data.fileName || found.name || "جدولي";
-         
+            if (Array.isArray(arch)) {
+              var found = arch.find(function (item) { return item && item.id === pendingId; });
+              if (found && found.data) {
+                applyLoadedData(found.data, found.name);
+                saveAutoState();
+                return;
+              }
+            }
+          }
+          var rawAuto = localStorage.getItem(STORAGE_KEY);
+          if (rawAuto) {
+            applyLoadedData(JSON.parse(rawAuto), "جدولي");
+          }
+        } catch (e) {}
+      }
+
+      function collectRangeValues(startRef, endRef, visited) {
+        var m1 = startRef.match(/^([A-Z]+)(\d+)$/i);
+        var m2 = endRef.match(/^([A-Z]+)(\d+)$/i);
+        if (!m1 || !m2) return [];
+        var c1 = colIndexFromLetter(m1[1]), r1 = parseInt(m1[2], 10) - 1;
+        var c2 = colIndexFromLetter(m2[1]), r2 = parseInt(m2[2], 10) - 1;
+        var minR = Math.min(r1, r2), maxR = Math.max(r1, r2);
+        var minC = Math.min(c1, c2), maxC = Math.max(c1, c2);
+        var vals = [];
+        for (var r = minR; r <= maxR; r++) {
+          for (var c = minC; c <= maxC; c++) {
+            var k = cellKey(r, c);
+            var ev = evaluateCell(state.cells[k] || "", visited);
+            var num = Number(String(ev).replace(/,/g, ""));
+            if (ev !== "" && Number.isFinite(num)) vals.push(num);
+          }
+        }
+        return vals;
+      }
+
+      function evaluateMathExpr(expr) {
+        var cleaned = expr.replace(/\s+/g, "");
+        if (!/^[0-9+\-*/().]+$/.test(cleaned)) return "#ERR";
+        var tokens = cleaned.match(/\d+(?:\.\d+)?|[+\-*/()]/g);
+        if (!tokens) return "#ERR";
+
+        var output = [], ops = [];
+        var prec = { "+": 1, "-": 1, "*": 2, "/": 2 };
+        for (var i = 0; i < tokens.length; i++) {
+          var t = tokens[i];
+          if (/^\d/.test(t)) {
+            output.push(parseFloat(t));
+          } else if (t === "(") {
+            ops.push(t);
+          } else if (t === ")") {
+            while (ops.length && ops[ops.length - 1] !== "(") output.push(ops.pop());
+            if (!ops.length) return "#ERR";
+            ops.pop();
+          } else {
+            if ((t === "-" || t === "+") && (i === 0 || /[+\-*/(]/.test(tokens[i - 1]))) {
+              output.push(0);
+            }
+            while (ops.length && ops[ops.length - 1] !== "(" && prec[ops[ops.length - 1]] >= prec[t]) {
+              output.push(ops.pop());
+            }
+            ops.push(t);
+          }
+        }
+        while (ops.length) {
+          var top = ops.pop();
+          if (top === "(") return "#ERR";
+          output.push(top);
+        }
+
+        var stack = [];
+        for (var j = 0; j < output.length; j++) {
+          var item = output[j];
+          if (typeof item === "number") {
+            stack.push(item);
+          } else {
+            if (stack.length < 2) return "#ERR";
+            var b = stack.pop(), a = stack.pop();
+            if (item === "+") stack.push(a + b);
+            else if (item === "-") stack.push(a - b);
+            else if (item === "*") stack.push(a * b);
+            else if (item === "/") {
+              if (b === 0) return "#DIV/0!";
+              stack.push(a / b);
+            }
+          }
+        }
+        if (stack.length !== 1 || !Number.isFinite(stack[0])) return "#ERR";
+        return Math.round(stack[0] * 1e9) / 1e9;
+      }
+
+      function evaluateCell(raw, visited) {
+        var val = (raw == null) ? "" : String(raw).trim();
+        if (!val.startsWith("=")) return val;
+        var expr = val.slice(1).trim();
+
+        var fnMatch = expr.match(/^(SUM|AVERAGE|AVG|MIN|MAX)\(([A-Z]+\d+:[A-Z]+\d+)\)$/i);
+        if (fnMatch) {
+          var fn = fnMatch[1].toUpperCase();
+          var parts = fnMatch[2].split(":");
+          var nums = collectRangeValues(parts[0], parts[1], visited);
+          if (!nums.length) return 0;
+          if (fn === "SUM") return nums.reduce(function (a, b) { return a + b; }, 0);
+          if (fn === "AVERAGE" || fn === "AVG") return nums.reduce(function (a, b) { return a + b; }, 0) / nums.length;
+          if (fn === "MIN") return Math.min.apply(null, nums);
+          if (fn === "MAX") return Math.max.apply(null, nums);
+        }
+
+        var replaced = expr.replace(/\b([A-Z]+\d+)\b/gi, function (ref) {
+          var upper = ref.toUpperCase();
+          if (visited.has(upper)) return "0";
+          visited.add(upper);
+          var cellVal = evaluateCell(state.cells[upper] || "0", visited);
+          visited.delete(upper);
+          var num = Number(String(cellVal).replace(/,/g, ""));
+          return Number.isFinite(num) ? String(num) : "0";
+        });
+
+        return evaluateMathExpr(replaced);
+      }
+
+      function getCellStyle(r, c) {
+        var colSt = state.colStyles[c] || {};
+        var rowSt = state.rowStyles[r] || {};
+        return {
+          bg: rowSt.bg || colSt.bg || "",
+          color: rowSt.color || colSt.color || "#1e293b"
+        };
+      }
+
+      function renderSwatches() {
+        var bgList = document.getElementById("bgSwatchesList");
+        var fontList = document.getElementById("fontSwatchesList");
+        bgList.innerHTML = "";
+        fontList.innerHTML = "";
+
+        BG_COLORS.forEach(function (item) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "swatch-circle" + (state.selectedBg.toLowerCase() === item.hex.toLowerCase() ? " is-selected" : "");
+          btn.style.backgroundColor = item.hex;
+          btn.title = item.name;
+          btn.setAttribute("aria-label", item.name);
+          btn.addEventListener("click", function () {
+            state.selectedBg = item.hex;
+            state.selectedBgName = item.name;
+            document.getElementById("customBgColorInput").value = item.hex;
+            updateColorLabels();
+            renderSwatches();
+          });
+          bgList.appendChild(btn);
+        });
+
+        FONT_COLORS.forEach(function (item) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "swatch-circle" + (state.selectedFont.toLowerCase() === item.hex.toLowerCase() ? " is-selected" : "");
+          btn.style.backgroundColor = item.hex;
+          btn.style.color = "#ffffff";
+          btn.textContent = "أ";
+          btn.title = item.name;
+          btn.setAttribute("aria-label", item.name);
+          btn.addEventListener("click", function () {
+            state.selectedFont = item.hex;
+            state.selectedFontName = item.name;
+            document.getElementById("customFontColorInput").value = item.hex;
+            updateColorLabels();
+            renderSwatches();
+          });
+          fontList.appendChild(btn);
+        });
+      }
+
+      function updateColorLabels() {
+        document.getElementById("selectedBgName").textContent = state.selectedBgName;
+        document.getElementById("selectedFontName").textContent = state.selectedFontName;
+      }
+
+      function populateTargetSelect() {
+        var sel = document.getElementById("targetIndexSelect");
+        var label = document.getElementById("targetSelectLabel");
+        var count = state.targetMode === "col" ? state.cols : state.rows;
+        if (state.targetIndex >= count) state.targetIndex = 0;
+
+        label.textContent = state.targetMode === "col" ? "اختر العمود" : "اختر الصف";
+        sel.innerHTML = "";
+        for (var i = 0; i < count; i++) {
+          var opt = document.createElement("option");
+          opt.value = String(i);
+          opt.textContent = state.targetMode === "col" ? ("العمود " + colLetter(i)) : ("الصف " + (i + 1));
+          if (i === state.targetIndex) opt.selected = true;
+          sel.appendChild(opt);
+        }
+      }
+
+      function renderTable() {
+        var thead = document.getElementById("spreadsheetHead");
+        var tbody = document.getElementById("spreadsheetBody");
+        thead.innerHTML = "";
+        tbody.innerHTML = "";
+
+        var headRow = document.createElement("tr");
+        var cornerTh = document.createElement("th");
+        cornerTh.className = "w-14 bg-slate-100 px-2 py-2.5 text-center text-xs font-black text-slate-500";
+        cornerTh.textContent = "#";
+        headRow.appendChild(cornerTh);
+
+        for (var c = 0; c < state.cols; c++) {
+          var th = document.createElement("th");
+          var colStyle = state.colStyles[c] || {};
+          th.className = "min-w-[112px] bg-slate-100 px-2 py-2.5 text-center text-xs font-black text-slate-700";
+          if (colStyle.bg) th.style.backgroundColor = colStyle.bg;
+          if (colStyle.color) th.style.color = colStyle.color;
+          th.textContent = colLetter(c);
+          headRow.appendChild(th);
+        }
+        thead.appendChild(headRow);
+
+        for (var r = 0; r < state.rows; r++) {
+          var tr = document.createElement("tr");
+          var rowNumTd = document.createElement("td");
+          var rowStyle = state.rowStyles[r] || {};
+          rowNumTd.className = "w-14 bg-slate-50 px-2 py-2 text-center text-xs font-black text-slate-500";
+          if (rowStyle.bg) rowNumTd.style.backgroundColor = rowStyle.bg;
+          if (rowStyle.color) rowNumTd.style.color = rowStyle.color;
+          rowNumTd.textContent = String(r + 1);
+          tr.appendChild(rowNumTd);
+
+          for (var col = 0; col < state.cols; col++) {
+            var key = cellKey(r, col);
+            var rawVal = state.cells[key] || "";
+            var st = getCellStyle(r, col);
+
+            var td = document.createElement("td");
+            if (st.bg) td.style.backgroundColor = st.bg;
+
+            if (state.isPreview) {
+              var div = document.createElement("div");
+              div.className = "grid-cell-preview";
+              div.style.color = st.color;
+              div.textContent = String(evaluateCell(rawVal, new Set([key])));
+              td.appendChild(div);
+            } else {
+              var inp = document.createElement("input");
+              inp.type = "text";
+              inp.className = "grid-cell-input";
+              inp.value = rawVal;
+              inp.setAttribute("aria-label", "الخلية " + key);
+              inp.style.color = st.color;
+              (function (cellK) {
+                inp.addEventListener("input", function (e) {
+                  var v = e.target.value;
+                  if (v === "") delete state.cells[cellK];
+                  else state.cells[cellK] = v;
+                  saveAutoState();
+                });
+              })(key);
+              td.appendChild(inp);
+            }
+            tr.appendChild(td);
+          }
+          tbody.appendChild(tr);
+        }
+
+        document.getElementById("rowsCountInput").value = String(state.rows);
+        document.getElementById("colsCountInput").value = String(state.cols);
+        document.getElementById("fileNameInput").value = state.fileName;
+        document.getElementById("gridSummaryText").textContent = state.rows + " صفوف × " + state.cols + " أعمدة";
+      }
+
+      function setGridSize(newRows, newCols) {
+        state.rows = clamp(newRows, MIN_ROWS, MAX_ROWS, state.rows);
+        state.cols = clamp(newCols, MIN_COLS, MAX_COLS, state.cols);
+        populateTargetSelect();
+        renderTable();
+        saveAutoState();
+      }
+
+      function setTargetMode(mode) {
+        state.targetMode = mode;
+        state.targetIndex = 0;
+        var colBtn = document.getElementById("targetColModeBtn");
+        var rowBtn = document.getElementById("targetRowModeBtn");
+        if (mode === "col") {
+          colBtn.className = "tap-btn rounded-xl bg-emerald-600 px-3 text-sm text-white shadow-sm";
+          rowBtn.className = "tap-btn rounded-xl bg-transparent px-3 text-sm text-slate-700 hover:bg-white/70";
+        } else {
+          rowBtn.className = "tap-btn rounded-xl bg-emerald-600 px-3 text-sm text-white shadow-sm";
+          colBtn.className = "tap-btn rounded-xl bg-transparent px-3 text-sm text-slate-700 hover:bg-white/70";
+        }
+        populateTargetSelect();
+      }
+
+      function setPreviewMode(preview) {
+        state.isPreview = preview;
+        var editBtn = document.getElementById("editModeBtn");
+        var prevBtn = document.getElementById("previewModeBtn");
+        if (preview) {
+          prevBtn.className = "tap-btn flex-1 rounded-xl bg-emerald-600 px-4 text-sm text-white shadow-sm sm:flex-initial";
+          editBtn.className = "tap-btn flex-1 rounded-xl bg-transparent px-4 text-sm text-slate-700 hover:bg-white/80 sm:flex-initial";
+        } else {
+          editBtn.className = "tap-btn flex-1 rounded-xl bg-emerald-600 px-4 text-sm text-white shadow-sm sm:flex-initial";
+          prevBtn.className = "tap-btn flex-1 rounded-xl bg-transparent px-4 text-sm text-slate-700 hover:bg-white/80 sm:flex-initial";
+        }
+        renderTable();
+      }
+
+      function saveToArchive() {
+        var name = (document.getElementById("fileNameInput").value || "جدولي").trim() || "جدولي";
+        state.fileName = name;
+        var entry = {
+          id: "sheet_" + Date.now(),
+          name: name,
+          savedAt: new Date().toISOString(),
+          data: {
+            rows: state.rows,
+            cols: state.cols,
+            fileName: state.fileName,
+            cells: state.cells,
+            colStyles: state.colStyles,
+            rowStyles: state.rowStyles
+          }
+        };
+        try {
+          var raw = localStorage.getItem(ARCHIVE_KEY);
+          var list = raw ? JSON.parse(raw) : [];
+          if (!Array.isArray(list)) list = [];
+          list.unshift(entry);
+          localStorage.setItem(ARCHIVE_KEY, JSON.stringify(list));
+          saveAutoState();
+          showToast("تم حفظ «" + name + "» في المحفوظات.", [
+            {
+              label: "فتح المحفوظات",
+              onClick: function () { window.location.href = "page2.html"; }
+            }
+          ]);
+        } catch (e) {
+          showToast("تعذر الحفظ في المتصفح (قد تكون المساحة ممتلئة).");
+        }
+      }
+
+      async function downloadXlsx() {
+        if (!window.ExcelJS) {
+          showToast("مكتبة ExcelJS لم تُحمّل بعد، تحقق من الاتصال بالإنترنت وأعد المحاولة.");
+          return;
+        }
+
+        var wb = new window.ExcelJS.Workbook();
+        var ws = wb.addWorksheet("الجدول", {
+          views: [{ rightToLeft: true }]
+        });
+
+        for (var r = 0; r < state.rows; r++) {
+          var row = ws.getRow(r + 1);
+          for (var c = 0; c < state.cols; c++) {
+            var key = cellKey(r, c);
+            var raw = state.cells[key] || "";
+            var cell = row.getCell(c + 1);
+            var trimmed = String(raw).trim();
+
+            if (trimmed.startsWith("=")) {
+              cell.value = { formula: trimmed.slice(1) };
+            } else if (trimmed !== "" && !Number.isNaN(Number(trimmed))) {
+              cell.value = Number(trimmed);
+            } else {
+              cell.value = raw;
+            }
+
+            var st = getCellStyle(r, c);
+            cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+            cell.font = {
+              name: "Tajawal",
+              size: 12,
+              bold: true,
+              color: { argb: hexToArgb(st.color) }
+            };
+            if (st.bg) {
+              cell.fill = {
+                type: "pattern",
+                pattern: "solid",
+                fgColor: { argb: hexToArgb(st.bg) }
+              };
+            }
+            cell.border = {
+              top: { style: "thin", color: { argb: "FFCBD5E1" } },
+              left: { style: "thin", color: { argb: "FFCBD5E1" } },
+              bottom: { style: "thin", color: { argb: "FFCBD5E1" } },
+              right: { style: "thin", color: { argb: "FFCBD5E1" } }
+            };
+          }
+          row.height = 28;
+        }
+
+        for (var colIdx = 0; colIdx < state.cols; colIdx++) {
+          ws.getColumn(colIdx + 1).width = 18;
+        }
+
+        var safeName = (document.getElementById("fileNameInput").value || "جدولي")
+          .replace(/[\\/:*?"<>|]/g, "_")
+          .trim() || "جدولي";
+
+        var buffer = await wb.xlsx.writeBuffer();
+        var blob = new Blob([buffer], {
+          type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = safeName + ".xlsx";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        showToast("تم تنزيل " + safeName + ".xlsx بنجاح.");
+      }
+
+      document.getElementById("rowsMinusBtn").addEventListener("click", function () { setGridSize(state.rows - 1, state.cols); });
+      document.getElementById("rowsPlusBtn").addEventListener("click", function () { setGridSize(state.rows + 1, state.cols); });
+      document.getElementById("colsMinusBtn").addEventListener("click", function () { setGridSize(state.rows, state.cols - 1); });
+      document.getElementById("colsPlusBtn").addEventListener("click", function () { setGridSize(state.rows, state.cols + 1); });
+
+      document.getElementById("rowsCountInput").addEventListener("change", function (e) { setGridSize(e.target.value, state.cols); });
+      document.getElementById("colsCountInput").addEventListener("change", function (e) { setGridSize(state.rows, e.target.value); });
+
+      document.getElementById("fileNameInput").addEventListener("input", function (e) {
+        state.fileName = e.target.value;
+        saveAutoState();
+      });
+
+      document.getElementById("targetColModeBtn").addEventListener("click", function () { setTargetMode("col"); });
+      document.getElementById("targetRowModeBtn").addEventListener("click", function () { setTargetMode("row"); });
+
+      document.getElementById("targetIndexSelect").addEventListener("change", function (e) {
+        state.targetIndex = parseInt(e.target.value, 10) || 0;
+      });
+
+      document.getElementById("customBgColorInput").addEventListener("input", function (e) {
+        state.selectedBg = e.target.value;
+        state.selectedBgName = "لون مخصص";
+        updateColorLabels();
+        renderSwatches();
+      });
+
+      document.getElementById("customFontColorInput").addEventListener("input", function (e) {
+        state.selectedFont = e.target.value;
+        state.selectedFontName = "لون مخصص";
+        updateColorLabels();
+        renderSwatches();
+      });
+
+      document.getElementById("applyColorBtn").addEventListener("click", function () {
+        var targetMap = state.targetMode === "col" ? state.colStyles : state.rowStyles;
+        targetMap[state.targetIndex] = {
+          bg: state.selectedBg,
+          color: state.selectedFont
+        };
+        renderTable();
+        saveAutoState();
+        showToast("تم تطبيق اللون على المحدد.");
+      });
+
+      document.getElementById("resetColorBtn").addEventListener("click", function () {
+        var targetMap = state.targetMode === "col" ? state.colStyles : state.rowStyles;
+        delete targetMap[state.targetIndex];
+        renderTable();
+        saveAutoState();
+        showToast("تمت إزالة لون المحدد.");
+      });
+
+      document.getElementById("editModeBtn").addEventListener("click", function () { setPreviewMode(false); });
+      document.getElementById("previewModeBtn").addEventListener("click", function () { setPreviewMode(true); });
+
+      document.getElementById("saveToArchiveBtn").addEventListener("click", saveToArchive);
+      document.getElementById("downloadXlsxBtn").addEventListener("click", downloadXlsx);
+
+      document.getElementById("clearTableBtn").addEventListener("click", function () {
+        state.cells = {};
+        state.colStyles = {};
+        state.rowStyles = {};
+        renderTable();
+        saveAutoState();
+        showToast("تم مسح محتوى الجدول والألوان.");
+      });
+
+      loadState();
+      renderSwatches();
+      updateColorLabels();
+      populateTargetSelect();
+      renderTable();
+    });
+  </script>
+</body>
+</html>

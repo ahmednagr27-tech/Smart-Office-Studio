@@ -92,6 +92,7 @@
 
       var ARCHIVE_KEY = "sana_excel_saved_sheets_v1";
       var LOAD_SHEET_KEY = "sana_excel_load_sheet_id_v1";
+      var HOME_PAGE_URL = "index.html";
 
       function colLetter(index) {
         var name = "";
@@ -101,6 +102,21 @@
           n = Math.floor(n / 26) - 1;
         }
         return name;
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function formatDate(iso) {
+        if (!iso) return "";
+        var d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return String(iso);
+        return d.toLocaleString("ar-EG");
       }
 
       function notify(text) {
@@ -123,60 +139,95 @@
         localStorage.setItem(ARCHIVE_KEY, JSON.stringify(list));
       }
 
-      function downloadSavedItem(item) {
+      function hexToArgb(hex) {
+        if (!hex || typeof hex !== "string") return "";
+        var clean = hex.replace("#", "").trim();
+        if (clean.length === 3) {
+          clean = clean.split("").map(function (ch) { return ch + ch; }).join("");
+        }
+        if (clean.length === 6) return "FF" + clean.toUpperCase();
+        if (clean.length === 8) return clean.toUpperCase();
+        return "";
+      }
+
+      async function downloadSavedItem(item) {
         if (!window.ExcelJS) {
           notify("مكتبة الإكسل قيد التحميل، حاول مرة أخرى بعد لحظة.");
           return;
         }
         var d = item.data || {};
-        var rows = Number(d.rows) || 5;
-        var cols = Number(d.cols) || 4;
+        var rows = Math.min(50, Math.max(1, Number(d.rows) || 5));
+        var cols = Math.min(20, Math.max(1, Number(d.cols) || 4));
         var cells = d.cells || {};
         var colStyles = d.colStyles || {};
         var rowStyles = d.rowStyles || {};
 
         var wb = new window.ExcelJS.Workbook();
-        var ws = wb.addWorksheet("الجدول", { views: [{ rightToLeft: true }] });
+        var ws = wb.addWorksheet("الجدول", {
+          views: [{ rightToLeft: true, showGridLines: true }]
+        });
+        ws.pageSetup.showGridLines = true;
+
+        var gridBorderColor = { argb: "FF94A3B8" };
 
         for (var r = 0; r < rows; r++) {
-          var rowVals = [];
+          var row = ws.getRow(r + 1);
           for (var c = 0; c < cols; c++) {
             var val = cells[colLetter(c) + (r + 1)] || "";
-            if (typeof val === "string" && val.trim().startsWith("=")) {
-              rowVals.push({ formula: val.trim().slice(1) });
+            var cell = row.getCell(c + 1);
+            var trimmed = String(val).trim();
+
+            if (trimmed.startsWith("=")) {
+              cell.value = { formula: trimmed.slice(1) };
+            } else if (trimmed !== "" && !Number.isNaN(Number(trimmed))) {
+              cell.value = Number(trimmed);
             } else {
-              var num = Number(val);
-              rowVals.push(val !== "" && !isNaN(num) ? num : val);
+              cell.value = val;
             }
-          }
-          var excelRow = ws.addRow(rowVals);
-          for (var col = 0; col < cols; col++) {
-            var cell = excelRow.getCell(col + 1);
+
             var rSt = rowStyles[r] || {};
             var cSt = colStyles[col] || {};
             var bg = rSt.bg || cSt.bg || "";
-            var fg = rSt.color || cSt.color || "";
-            cell.alignment = { horizontal: "center", vertical: "middle" };
-            if (bg && bg.replace("#", "").length === 6) {
-              cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF" + bg.replace("#", "").toUpperCase() } };
+            var fg = rSt.color || cSt.color || "#1e293b";
+
+            cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+            var bgArgb = hexToArgb(bg);
+            var fgArgb = hexToArgb(fg);
+            if (bgArgb) {
+              cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: bgArgb } };
             }
-            if (fg && fg.replace("#", "").length === 6) {
-              cell.font = { name: "Tahoma", size: 11, bold: true, color: { argb: "FF" + fg.replace("#", "").toUpperCase() } };
-            }
+            cell.font = {
+              name: "Tajawal",
+              size: 12,
+              bold: true,
+              color: { argb: fgArgb || "FF1E293B" }
+            };
+            cell.border = {
+              top: { style: r === 0 ? "medium" : "thin", color: gridBorderColor },
+              bottom: { style: r === rows - 1 ? "medium" : "thin", color: gridBorderColor },
+              left: { style: c === 0 ? "medium" : "thin", color: gridBorderColor },
+              right: { style: c === cols - 1 ? "medium" : "thin", color: gridBorderColor }
+            };
           }
+          row.height = 28;
         }
 
-        wb.xlsx.writeBuffer().then(function (buffer) {
-          var safeName = (item.name || "جدولي").replace(/[\\/:*?"<>|]/g, "_");
-          var blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
-          var url = URL.createObjectURL(blob);
-          var a = document.createElement("a");
-          a.href = url;
-          a.download = safeName + ".xlsx";
-          a.click();
-          URL.revokeObjectURL(url);
-          notify("تم تنزيل " + safeName + ".xlsx");
-        });
+        for (var colIdx = 0; colIdx < cols; colIdx++) {
+          ws.getColumn(colIdx + 1).width = 18;
+        }
+
+        var buffer = await wb.xlsx.writeBuffer();
+        var safeName = (item.name || "جدولي").replace(/[\\/:*?"<>|]/g, "_").trim() || "جدولي";
+        var blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = safeName + ".xlsx";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        notify("تم تنزيل " + safeName + ".xlsx مع خطوط واضحة.");
       }
 
       function renderList() {
@@ -196,8 +247,8 @@
           var info = document.createElement("div");
           var d = item.data || {};
           info.innerHTML =
-            '<div class="text-base font-black text-slate-900">' + (item.name || "جدول بدون اسم") + "</div>" +
-            '<div class="mt-1 text-xs font-semibold text-slate-500">الحجم: ' + (d.rows || 5) + " صفوف × " + (d.cols || 4) + " أعمدة • تاريخ الحفظ: " + (item.savedAt || "") + "</div>";
+            '<div class="text-base font-black text-slate-900">' + escapeHtml(item.name || "جدول بدون اسم") + "</div>" +
+            '<div class="mt-1 text-xs font-semibold text-slate-500">الحجم: ' + (d.rows || 5) + " صفوف × " + (d.cols || 4) + " أعمدة • تاريخ الحفظ: " + escapeHtml(formatDate(item.savedAt)) + "</div>";
 
           var actions = document.createElement("div");
           actions.className = "flex flex-wrap items-center gap-2";
@@ -208,7 +259,7 @@
           openBtn.className = "tap-btn bg-emerald-600 px-3.5 text-xs text-white hover:bg-emerald-700";
           openBtn.addEventListener("click", function () {
             localStorage.setItem(LOAD_SHEET_KEY, item.id);
-            window.location.href = "index.html";
+            window.location.href = HOME_PAGE_URL;
           });
 
           var dlBtn = document.createElement("button");
@@ -244,7 +295,7 @@
         if (window.history.length > 1) {
           window.history.back();
         } else {
-          window.location.href = "index.html";
+          window.location.href = HOME_PAGE_URL;
         }
       });
 
